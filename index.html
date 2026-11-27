@@ -3,90 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Flappy Push-Up · 俯卧撑挑战</title>
+<title>飞蜂俯撑</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1b241e;
+    --sub: #5f6f65;
+    --line: rgba(27, 36, 30, .09);
+    --green: #16b978;
+    --green2: #0ea366;
+    --amber: #f59e0b;
+    --amber-bg: #fff6df;
+    --card: rgba(255, 255, 255, .90);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none;
-    background: #000; font-family: "PingFang SC", "Helvetica Neue", Arial, sans-serif;
-    user-select: none; -webkit-user-select: none; touch-action: none;
+    background: #0d1612; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: none; color: var(--ink);
   }
   canvas { position: fixed; inset: 0; display: block; }
   video#v { position: fixed; width: 1px; height: 1px; opacity: 0.001; pointer-events: none; z-index: -1; }
+
+  /* 清爽毛玻璃卡片 */
   .panel {
     position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: min(92vw, 420px); max-height: 90vh; overflow-y: auto;
-    padding: 20px 20px 16px; border-radius: 22px;
-    background: rgba(255, 250, 232, .96); box-shadow: 0 14px 44px rgba(0,0,0,.45);
-    text-align: center; color: #3b2a12; border: 4px solid #3b2a12; z-index: 10;
+    width: min(90vw, 376px); max-height: 88vh; overflow-y: auto;
+    padding: 26px 22px 22px; border-radius: 28px;
+    background: var(--card);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .85);
+    border: 1px solid rgba(255, 255, 255, .65);
+    text-align: center; z-index: 10;
   }
   .hidden { display: none !important; }
+
+  /* 品牌头部 */
+  .hero { display: flex; flex-direction: column; align-items: center; margin-bottom: 18px; }
+  .logo-badge {
+    width: 58px; height: 58px; border-radius: 18px; margin-bottom: 10px;
+    background: linear-gradient(145deg, #fff3c4, #ffd447);
+    box-shadow: 0 8px 20px rgba(245, 158, 11, .28);
+    display: flex; align-items: center; justify-content: center; font-size: 32px;
+  }
   h1 {
-    font-family: "Arial Black", "PingFang SC", sans-serif; font-size: clamp(23px, 6.8vw, 33px); letter-spacing: 0.5px;
-    white-space: nowrap; color: #ffc107; -webkit-text-stroke: 2px #3b2a12; text-shadow: 3px 3px 0 #3b2a12; line-height: 1.15;
+    font-size: 28px; font-weight: 800; letter-spacing: 2px; color: var(--ink); line-height: 1.15;
   }
-  h2 { font-size: 16px; color: #2e8b22; margin: 4px 0 10px; }
-  p.tip { font-size: 13px; line-height: 1.5; color: #5a4626; margin: 4px 0 10px; text-align: left; }
+  .subtitle {
+    margin-top: 6px; font-size: 13px; color: var(--sub); font-weight: 500; letter-spacing: .3px;
+  }
+
+  /* 主按钮 */
   button {
-    display: block; width: 100%; margin: 8px 0; padding: 11px 10px; font-size: 16px; font-weight: 700;
-    border-radius: 14px; border: 3px solid #3b2a12; cursor: pointer; color: #3b2a12;
-    background: #ffd54f; box-shadow: 0 4px 0 #3b2a12; transition: transform .05s;
+    border: none; cursor: pointer; font-family: inherit; transition: transform .08s, opacity .15s;
   }
-  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #3b2a12; }
-  button:disabled { opacity: .6; cursor: wait; }
-  button.green { background: #74d45b; color: #163a10; }
-  button.blue { background: #5cc8ff; color: #0e2c44; }
-  button.gray { background: #eee; font-size: 14px; padding: 8px; }
-  .opts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; text-align: left; font-size: 13px; }
-  .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .seg { display: inline-flex; border: 2px solid #3b2a12; border-radius: 10px; overflow: hidden; }
-  .seg span {
-    padding: 4px 9px; font-weight: 700; font-size: 12.5px; cursor: pointer; background: #fff; color: #5a4626;
+  button:active { transform: scale(.98); }
+  button:disabled { opacity: .72; cursor: wait; }
+
+  .btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; height: 52px; border-radius: 16px;
+    font-size: 17px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #1ec983, #0fa469);
+    box-shadow: 0 10px 24px rgba(16, 172, 108, .32);
   }
-  .seg span.on { background: #ffd54f; color: #3b2a12; }
-  .mask-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 100%;
+  .btn-ghost {
+    display: block; width: 100%; height: 44px; border-radius: 14px; margin-top: 8px;
+    font-size: 15px; font-weight: 600; color: var(--sub);
+    background: rgba(27, 36, 30, .06);
   }
-  .mask-grid span {
-    padding: 5px 4px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer;
-    background: #fff; border: 2px solid #3b2a12; border-radius: 9px; color: #5a4626;
+
+  /* 分区标题 */
+  .section { margin-top: 18px; text-align: left; }
+  .sec-title {
+    font-size: 12px; font-weight: 700; color: var(--sub); letter-spacing: .4px;
+    margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
   }
-  .mask-grid span.on { background: #ffd54f; color: #3b2a12; box-shadow: inset 0 0 0 1px #3b2a12; }
-  label.chk { display: flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 600; font-size: 13px; }
-  label.chk input { width: 16px; height: 16px; accent-color: #4bb536; flex-shrink: 0; }
-  .plaque {
-    background: linear-gradient(180deg, #f3dc8a, #d8b552); border: 3px solid #3b2a12;
-    border-radius: 14px; padding: 10px 8px; margin: 8px 0 10px;
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.55);
+
+  /* 面具网格 */
+  .mask-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .mask-pill {
+    padding: 8px 4px; text-align: center; font-size: 13px; font-weight: 600;
+    border-radius: 12px; cursor: pointer; color: #3d4b42;
+    background: rgba(27, 36, 30, .05); border: 1.5px solid transparent;
+    transition: all .15s;
   }
-  .big {
-    font-family: "Arial Black", sans-serif; font-size: 36px; color: #fff;
-    -webkit-text-stroke: 2px #3b2a12; text-shadow: 3px 3px 0 #3b2a12;
+  .mask-pill.on {
+    background: var(--amber-bg); color: #9a5b00; border-color: var(--amber);
+    box-shadow: 0 3px 10px rgba(245, 158, 11, .16);
   }
-  .row { display: flex; justify-content: space-around; font-size: 13px; font-weight: 700; color: #4a3412; }
-  .row b { display: block; font-size: 26px; font-family: "Arial Black", sans-serif; color: #1f1404; }
+
+  /* 开关列表 */
+  .switch-list {
+    margin-top: 14px; border-radius: 16px; background: rgba(27, 36, 30, .04);
+    padding: 4px 12px;
+  }
+  .sw-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 0; text-align: left; cursor: pointer;
+  }
+  .sw-row + .sw-row { border-top: 1px solid var(--line); }
+  .sw-label { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .sw-desc { font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+  .sw {
+    position: relative; width: 44px; height: 26px; flex-shrink: 0;
+  }
+  .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .sw-track {
+    position: absolute; inset: 0; border-radius: 99px; background: #cfd8d2; transition: background .2s;
+  }
+  .sw-track::after {
+    content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px;
+    border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.18);
+    transition: transform .2s;
+  }
+  .sw input:checked + .sw-track { background: var(--green); }
+  .sw input:checked + .sw-track::after { transform: translateX(18px); }
+
+  /* 结算卡片 */
+  .over-title { font-size: 24px; font-weight: 800; color: var(--ink); margin-bottom: 12px; }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  .stat {
+    background: rgba(27, 36, 30, .05); border-radius: 14px; padding: 10px 6px;
+  }
+  .stat span { display: block; font-size: 11.5px; color: var(--sub); font-weight: 600; }
+  .stat b { display: block; font-size: 24px; font-weight: 800; color: var(--ink); margin-top: 2px; }
   .rec-box {
-    background: rgba(255,255,255,.8); border: 2px solid #3b2a12; border-radius: 14px;
-    padding: 8px; margin: 6px 0 8px;
+    background: rgba(22, 185, 120, .08); border: 1px solid rgba(22, 185, 120, .25);
+    border-radius: 16px; padding: 10px; margin-bottom: 10px;
   }
-  .rec-actions { display: flex; gap: 6px; }
-  .rec-actions button { margin: 0; padding: 8px 6px; font-size: 13.5px; }
-  #recPreview { width: 100%; max-height: 220px; border-radius: 10px; margin-top: 8px; background: #000; }
-  #toast {
-    position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-    background: rgba(0,0,0,.8); color: #fff; padding: 10px 18px; border-radius: 12px;
-    font-size: 13.5px; max-width: 90vw; text-align: center; pointer-events: none; transition: opacity .3s; z-index: 25;
+  .rec-status { font-size: 12.5px; font-weight: 600; color: #0e7c4f; margin-bottom: 8px; }
+  .rec-actions { display: flex; gap: 7px; }
+  .rec-actions button {
+    flex: 1; height: 38px; border-radius: 11px; font-size: 13px; font-weight: 700;
   }
+  .btn-share { background: #1698ff; color: #fff; }
+  .btn-save { background: var(--green); color: #fff; }
+  .btn-prev { background: rgba(27, 36, 30, .08); color: var(--ink); flex: 0 0 66px !important; }
+  #recPreview { width: 100%; max-height: 210px; border-radius: 10px; margin-top: 8px; background: #000; }
+  #oAuto { font-size: 12.5px; color: var(--sub); margin-bottom: 10px; min-height: 18px; }
+
+  /* 顶部悬浮操作条 */
   .hud-bar {
-    position: fixed; right: max(10px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top));
-    display: flex; gap: 6px; z-index: 8;
+    position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top));
+    display: flex; gap: 7px; z-index: 8;
   }
   .hud-bar button {
-    width: auto; margin: 0; padding: 6px 10px; font-size: 13px; border-width: 2.5px;
-    box-shadow: 0 2px 0 #3b2a12; border-radius: 11px;
+    height: 34px; padding: 0 11px; border-radius: 99px; font-size: 13px; font-weight: 600;
+    color: #fff; background: rgba(15, 23, 19, .52);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, .2);
   }
-  .hud-bar button.rec-on { background: #ff5252; color: #fff; animation: pulse 1s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.72} }
+  .hud-bar button.rec-on { background: rgba(239, 68, 68, .88); border-color: rgba(255,255,255,.35); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+
+  #toast {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: rgba(17, 24, 20, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: #fff; padding: 10px 18px; border-radius: 99px;
+    font-size: 13px; font-weight: 500; max-width: 88vw; text-align: center;
+    pointer-events: none; transition: opacity .25s; z-index: 25;
+  }
 </style>
 </head>
 <body>
@@ -94,71 +172,72 @@
 <video id="v" playsinline webkit-playsinline muted autoplay></video>
 
 <div id="menu" class="panel">
-  <h1>FLAPPY PUSH-UP</h1>
-  <h2>💪 原版 Flappy Bord 2 俯卧撑挑战</h2>
-  <p class="tip">
-    把手机<b>立在地上（60°~90°）</b>、前置镜头对着自己，<b>双手撑地进入俯卧撑姿势</b>即可自动开局。
-    角色与你的<b>眼睛保持同一水平线</b>，下压下降、撑起上升，吃樱桃 🍒 拿高分！
-  </p>
-  <button class="green" id="btnCam">📷 开始俯卧撑挑战（摄像头）</button>
-  <button id="btnTouch">🖱️ 触屏 / 鼠标试玩模式</button>
-  <div class="opts">
-    <div class="opt-row">
-      <span>角色外观</span>
-      <div class="seg" id="skinSeg">
-        <span data-v="bird">🐦 原版小鸟</span>
-        <span data-v="bee">🐝 小蜜蜂</span>
-      </div>
+  <div class="hero">
+    <div class="logo-badge">🐝</div>
+    <h1>飞蜂俯撑</h1>
+    <div class="subtitle">手机立地上 · 双手撑地 · 眼控小蜜蜂</div>
+  </div>
+
+  <button class="btn-primary" id="btnStart">📷 开始挑战</button>
+
+  <div class="section">
+    <div class="sec-title">
+      <span>🎭 隐私面具</span>
+      <span style="font-weight:500;opacity:.75">不露脸也能拍</span>
     </div>
-    <div>
-      <div style="margin-bottom:4px;font-weight:600">🎭 脸部面具（保护隐私，不露脸也能拍）</div>
-      <div class="mask-grid" id="maskGrid">
-        <span data-v="none">无面具</span>
-        <span data-v="cat">🐱 萌猫</span>
-        <span data-v="panda">🐼 熊猫</span>
-        <span data-v="cyber">🤖 赛博</span>
-        <span data-v="shades">🕶️ 墨镜</span>
-        <span data-v="mosaic">🎭 马赛克</span>
-      </div>
+    <div class="mask-grid" id="maskGrid">
+      <div class="mask-pill" data-v="none">无面具</div>
+      <div class="mask-pill" data-v="cat">🐱 萌猫</div>
+      <div class="mask-pill" data-v="panda">🐼 熊猫</div>
+      <div class="mask-pill" data-v="cyber">🤖 赛博</div>
+      <div class="mask-pill" data-v="shades">🕶️ 墨镜</div>
+      <div class="mask-pill" data-v="mosaic">🎭 马赛克</div>
     </div>
-    <label class="chk">
-      <input type="checkbox" id="chkStrict">
-      <span>🛡️ 严格防作弊（检测手机立放 + 双手撑地 + 防蹲起）</span>
+  </div>
+
+  <div class="switch-list">
+    <label class="sw-row">
+      <div>
+        <div class="sw-label">🛡️ 防作弊检测</div>
+        <div class="sw-desc">检测手机立放、双手撑地与防蹲起</div>
+      </div>
+      <span class="sw"><input type="checkbox" id="chkStrict"><span class="sw-track"></span></span>
     </label>
-    <label class="chk">
-      <input type="checkbox" id="chkAutoRec">
-      <span>🎬 开局自动录像（结束一键转发朋友圈/群聊）</span>
+    <label class="sw-row">
+      <div>
+        <div class="sw-label">🎬 自动录像</div>
+        <div class="sw-desc">结束后一键转发朋友圈 / 群聊</div>
+      </div>
+      <span class="sw"><input type="checkbox" id="chkAutoRec"><span class="sw-track"></span></span>
     </label>
   </div>
 </div>
 
 <div id="over" class="panel hidden">
-  <div class="big">GAME OVER</div>
-  <div class="plaque">
-    <div class="row">
-      <div>Score<b id="oScore">0</b></div>
-      <div>Best<b id="oBest">0</b></div>
-      <div id="oPushWrap">俯卧撑<b id="oPush">0</b></div>
-    </div>
+  <div class="over-title">挑战结束 🐝</div>
+  <div class="stats">
+    <div class="stat"><span>本局得分</span><b id="oScore">0</b></div>
+    <div class="stat"><span>最高纪录</span><b id="oBest">0</b></div>
+    <div class="stat"><span>俯卧撑</span><b id="oPush">0</b></div>
   </div>
   <div id="recBox" class="rec-box hidden">
-    <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:#3b2a12" id="recStatus">🎬 本局运动视频已生成</div>
+    <div class="rec-status" id="recStatus">🎬 运动录像已就绪</div>
     <div class="rec-actions">
-      <button class="blue" id="btnShare">📤 一键转发</button>
-      <button class="green" id="btnSave">💾 保存</button>
-      <button class="gray" id="btnPrev" style="flex:0 0 64px">▶️ 预览</button>
+      <button class="btn-share" id="btnShare">📤 转发</button>
+      <button class="btn-save" id="btnSave">💾 保存</button>
+      <button class="btn-prev" id="btnPrev">▶️ 预览</button>
     </div>
     <video id="recPreview" class="hidden" controls playsinline></video>
   </div>
-  <div id="oAuto" style="font-size:13px;margin-bottom:6px;color:#6e562e;font-weight:600"></div>
-  <button class="green" id="btnAgain">再来一次</button>
-  <button class="gray" id="btnMenu">返回菜单</button>
+  <div id="oAuto"></div>
+  <button class="btn-primary" id="btnAgain">再来一次</button>
+  <button class="btn-ghost" id="btnMenu">返回首页</button>
 </div>
 
 <div class="hud-bar hidden" id="hudBar">
-  <button class="gray" id="btnHudMask">🎭</button>
-  <button class="gray" id="btnHudRec">🔴 录像</button>
-  <button class="gray" id="hudBtn">菜单</button>
+  <button id="btnHudMask">🎭</button>
+  <button id="btnHudRec">🔴 录像</button>
+  <button id="hudBtn">首页</button>
 </div>
 <div id="toast" style="opacity:0"></div>
 
@@ -167,6 +246,7 @@ const MP_VER = "0.10.14";
 const LOCAL_MP = "./vendor/mediapipe";
 const CDN_MP = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
 const CDN_POSE_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 if (!CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h) { this.rect(x, y, w, h); };
@@ -177,12 +257,10 @@ const cv = $("c"), ctx = cv.getContext("2d"), video = $("v");
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
-// 马赛克离屏画布（复用避免 GC）
 const mosCv = document.createElement("canvas");
 mosCv.width = 18; mosCv.height = 18;
 const mosCtx = mosCv.getContext("2d");
 
-// ---------------- 画布尺寸：世界高度固定 100 单位 ----------------
 let W, H, U, DPR, WU;
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -202,12 +280,9 @@ const LEVEL_THEMES = [
 ];
 const MASK_ORDER = ["none", "cat", "panda", "cyber", "shades", "mosaic"];
 
-// ---------------- 状态 ----------------
 const S = {
   mode: "menu", // menu | ready | countdown | play | over
-  control: "touch", // cam | touch
   camOn: false,
-  skin: localStorage.getItem("fpu_skin") || "bird",
   mask: localStorage.getItem("fpu_mask") || "none",
   strict: localStorage.getItem("fpu_strict") !== "0",
   autoRec: localStorage.getItem("fpu_autorec") !== "0",
@@ -223,24 +298,25 @@ const S = {
   countdown: 0,
   overT: 0,
   pauseAutoRestart: false,
-  pointerY: 50,
 };
 
-const player = { x: 12, y: 50, ty: 50, angle: 0 };
+const bee = { x: 12, y: 50, ty: 50, angle: 0 };
 
-// 手机倾角检测（防止手机平放 30° 仰拍蹲起作弊）
+// 手机倾角检测
 const tilt = { available: false, beta: 80, ok: true };
 function onOrientation(e) {
   if (typeof e.beta !== "number") return;
   tilt.available = true;
   tilt.beta = tilt.beta * 0.75 + e.beta * 0.25;
-  // 手机竖立或靠墙支撑时 beta 通常在 52°~125°；低于 48° 说明几乎平放在地上仰拍
   tilt.ok = Math.abs(tilt.beta) >= 48 && Math.abs(tilt.beta) <= 132;
 }
 async function initTiltSensor() {
   try {
     if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-      const p = await DeviceOrientationEvent.requestPermission();
+      const p = await Promise.race([
+        DeviceOrientationEvent.requestPermission(),
+        new Promise(r => setTimeout(() => r("timeout"), 2500)),
+      ]);
       if (p === "granted") addEventListener("deviceorientation", onOrientation);
     } else if (typeof DeviceOrientationEvent !== "undefined") {
       addEventListener("deviceorientation", onOrientation);
@@ -248,30 +324,18 @@ async function initTiltSensor() {
   } catch (e) {}
 }
 
-// 姿态与面部状态（PoseLandmarker 统一输出双眼 + 脸部面具坐标 + 防作弊骨骼）
 const pose = {
-  hasEye: false,
-  eyeY: 50,
-  shY: 60,
-  // 面具平滑坐标（像素坐标）
-  faceOk: false,
-  fx: 0, fy: 0, fw: 0, fAng: 0,
-  // 防作弊状态
-  postureOk: false,
-  reason: "请将手机立在地上，双手撑地进入俯卧撑姿势",
-  badDuration: 0,
-  lastSeen: -99,
-  // 动态屈肘基线（用于区分真俯卧撑 vs 刚体蹲起）
-  baseShY: null,
-  baseArmDrop: null,
-  baseElRatio: null,
-  squatFlag: false,
+  hasEye: false, eyeY: 50, shY: 60,
+  faceOk: false, fx: 0, fy: 0, fw: 0, fAng: 0,
+  postureOk: false, reason: "请将手机立在地上，双手撑地进入俯卧撑姿势",
+  badDuration: 0, lastSeen: -99,
+  baseShY: null, baseArmDrop: null, baseElRatio: null, squatFlag: false,
 };
 
 const push = { count: 0, state: "up", top: null, bottom: null };
 let poseLandmarker = null, lastVT = -1, lastDetectTs = 0, overTimer = null, wakeLock = null;
 
-// ---------------- 音效（同时接入录像音频轨） ----------------
+// ---------------- 音效 ----------------
 let AC = null, audioDest = null;
 function ensureAudio() {
   if (!AC) {
@@ -287,8 +351,7 @@ function tone(f1, f2, dur, type = "square", vol = .11) {
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
   o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g);
-  g.connect(AC.destination);
+  o.connect(g); g.connect(AC.destination);
   if (audioDest) g.connect(audioDest);
   o.start(t); o.stop(t + dur);
 }
@@ -304,38 +367,22 @@ const sfx = {
   beep(hi) { tone(hi ? 1046 : 660, hi ? 1046 : 660, .13, "square", .09); },
 };
 
-// ---------------- 一键录像（Canvas + 音效，支持自动/手动） ----------------
+// ---------------- 录像 ----------------
 const rec = {
-  mr: null,
-  chunks: [],
-  recording: false,
-  startT: 0,
-  blob: null,
-  url: null,
-  mime: "video/mp4",
-  ext: "mp4",
-  stopTimer: null,
+  mr: null, chunks: [], recording: false, startT: 0,
+  blob: null, url: null, mime: "video/mp4", ext: "mp4", stopTimer: null,
 };
-
 function pickMimeType() {
   if (typeof MediaRecorder === "undefined") return null;
-  const list = [
-    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-    "video/mp4",
-    "video/webm;codecs=vp9,opus",
-    "video/webm;codecs=vp8,opus",
-    "video/webm",
-  ];
-  for (const m of list) {
+  for (const m of ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]) {
     if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
   }
   return "";
 }
-
 function startRecording(silent = false) {
   if (rec.recording) return;
   if (typeof MediaRecorder === "undefined" || !cv.captureStream) {
-    if (!silent) toast("当前浏览器不支持网页录像", 3000);
+    if (!silent) toast("当前浏览器不支持网页录像", 2800);
     return;
   }
   clearTimeout(rec.stopTimer);
@@ -351,14 +398,13 @@ function startRecording(silent = false) {
     rec.mr = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3200000 }) : new MediaRecorder(stream);
   } catch (e) {
     try { rec.mr = new MediaRecorder(stream); } catch (e2) {
-      if (!silent) toast("无法启动录像：" + e2.message, 3000);
+      if (!silent) toast("无法启动录像：" + e2.message, 2800);
       return;
     }
   }
   rec.mr.ondataavailable = e => { if (e.data && e.data.size > 0) rec.chunks.push(e.data); };
   rec.mr.onstop = () => {
-    rec.recording = false;
-    updateRecBtn();
+    rec.recording = false; updateRecBtn();
     if (!rec.chunks.length) return;
     if (rec.url) URL.revokeObjectURL(rec.url);
     rec.blob = new Blob(rec.chunks, { type: rec.mr.mimeType || rec.mime });
@@ -370,82 +416,67 @@ function startRecording(silent = false) {
     $("recBox").classList.remove("hidden");
   };
   rec.mr.start(250);
-  rec.recording = true;
-  rec.startT = performance.now();
-  updateRecBtn();
-  if (!silent) toast("🔴 开始录像", 1400);
+  rec.recording = true; rec.startT = performance.now(); updateRecBtn();
+  if (!silent) toast("🔴 开始录像", 1200);
 }
-
 function stopRecording() {
   clearTimeout(rec.stopTimer);
   if (rec.mr && rec.recording && rec.mr.state !== "inactive") {
     try { rec.mr.stop(); } catch (e) {}
   }
 }
-
 function updateRecBtn() {
   const b = $("btnHudRec");
   if (rec.recording) {
     const sec = Math.floor((performance.now() - rec.startT) / 1000);
-    const mm = String(Math.floor(sec / 60)).padStart(2, "0");
-    const ss = String(sec % 60).padStart(2, "0");
-    b.textContent = `⏹ ${mm}:${ss}`;
+    b.textContent = `⏹ ${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
     b.classList.add("rec-on");
   } else {
     b.textContent = "🔴 录像";
     b.classList.remove("rec-on");
   }
 }
-
 async function shareRecordedVideo() {
   if (!rec.blob) return;
   S.pauseAutoRestart = true;
-  const filename = `flappy-pushup-${S.score}分.${rec.ext}`;
-  const file = new File([rec.blob], filename, { type: rec.blob.type });
+  const file = new File([rec.blob], `飞蜂俯撑-${S.score}分.${rec.ext}`, { type: rec.blob.type });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({
         files: [file],
-        title: `Flappy Push-Up 俯卧撑挑战 · ${S.score} 分！`,
-        text: `我刚在俯卧撑挑战里拿了 ${S.score} 分（${push.count} 个俯卧撑），敢来挑战吗？💪`,
+        title: `飞蜂俯撑 · ${S.score} 分！`,
+        text: `我刚在「飞蜂俯撑」拿了 ${S.score} 分（${push.count} 个俯卧撑），敢来挑战吗？🐝💪`,
       });
       return;
-    } catch (e) {
-      if (e.name === "AbortError") return;
-    }
+    } catch (e) { if (e.name === "AbortError") return; }
   }
   saveRecordedVideo();
-  toast("已保存到手机，打开微信即可直接发朋友圈/群聊 📲", 3500);
+  toast("已保存到手机，打开微信即可直接发朋友圈/群聊 📲", 3200);
 }
-
 function saveRecordedVideo() {
   if (!rec.url) return;
   S.pauseAutoRestart = true;
   const a = document.createElement("a");
-  a.href = rec.url;
-  a.download = `flappy-pushup-${S.score}分.${rec.ext}`;
+  a.href = rec.url; a.download = `飞蜂俯撑-${S.score}分.${rec.ext}`;
   document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ---------------- 背景 ----------------
-const clouds = Array.from({ length: 5 }, () => ({ x: rand(0, 120), y: rand(8, 38), s: rand(4, 8) }));
+const clouds = Array.from({ length: 5 }, () => ({ x: rand(0, 120), y: rand(8, 36), s: rand(4, 8) }));
 function drawSkyBg(dt) {
   const g = ctx.createLinearGradient(0, 0, 0, 100);
-  g.addColorStop(0, "#4ec0ca"); g.addColorStop(.78, "#9ee6ed"); g.addColorStop(1, "#e2f7d4");
+  g.addColorStop(0, "#6fd6d0"); g.addColorStop(.68, "#b7efe6"); g.addColorStop(1, "#eaf9ee");
   ctx.fillStyle = g; ctx.fillRect(0, 0, WU, 100);
-  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.fillStyle = "rgba(255,255,255,.78)";
   for (const c of clouds) {
-    if (S.mode === "play") c.x -= dt * 3;
-    if (c.x < -18) { c.x = WU + 18; c.y = rand(8, 38); }
+    c.x -= dt * 2.2;
+    if (c.x < -18) { c.x = WU + 18; c.y = rand(8, 36); }
     ctx.beginPath();
     ctx.ellipse(c.x, c.y, c.s * 1.5, c.s * .55, 0, 0, 7);
     ctx.ellipse(c.x - c.s * .65, c.y + .8, c.s * .95, c.s * .45, 0, 0, 7);
     ctx.ellipse(c.x + c.s * .55, c.y - .3, c.s * .85, c.s * .5, 0, 0, 7);
     ctx.fill();
   }
-  ctx.fillStyle = "#ded895"; ctx.fillRect(0, 91, WU, 9);
-  ctx.fillStyle = "#73bf2e"; ctx.fillRect(0, 89, WU, 2.4);
-  ctx.fillStyle = "#3b2a12"; ctx.fillRect(0, 88.7, WU, .5);
 }
 
 function drawVideo() {
@@ -459,172 +490,103 @@ function drawVideo() {
   return true;
 }
 
-// ---------------- AR 脸部面具绘制（像素坐标） ----------------
+// ---------------- 隐私面具 ----------------
 function drawFaceMask() {
   if (S.mask === "none" || !pose.faceOk || !S.camOn) return;
   const { fx, fy, fw, fAng } = pose;
-  const r = Math.max(26, fw * 0.68); // 覆盖整张脸的半径
+  const r = Math.max(26, fw * 0.68);
 
   if (S.mask === "mosaic") {
-    // 实时采样人脸区域像素化打码
     const vw = video.videoWidth, vh = video.videoHeight;
     if (!vw || !vh) return;
     const s = Math.max(W / vw, H / vh), dx = (W - vw * s) / 2, dy = (H - vh * s) / 2;
-    const vx = (W - fx - dx) / s, vy = (fy - dy) / s;
-    const vr = r / s;
+    const vx = (W - fx - dx) / s, vy = (fy - dy) / s, vr = r / s;
     mosCtx.clearRect(0, 0, 18, 18);
-    mosCtx.save();
-    mosCtx.translate(18, 0); mosCtx.scale(-1, 1);
+    mosCtx.save(); mosCtx.translate(18, 0); mosCtx.scale(-1, 1);
     mosCtx.drawImage(video, vx - vr, vy - vr * 1.15, vr * 2, vr * 2.3, 0, 0, 18, 18);
     mosCtx.restore();
-    ctx.save();
-    ctx.translate(fx, fy); ctx.rotate(fAng);
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.96, r * 1.15, 0, 0, 7); ctx.clip();
+    ctx.save(); ctx.translate(fx, fy); ctx.rotate(fAng);
+    ctx.beginPath(); ctx.ellipse(0, 0, r * .96, r * 1.15, 0, 0, 7); ctx.clip();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(mosCv, -r, -r * 1.18, r * 2, r * 2.36);
     ctx.restore();
     return;
   }
 
-  ctx.save();
-  ctx.translate(fx, fy);
-  ctx.rotate(fAng);
-
+  ctx.save(); ctx.translate(fx, fy); ctx.rotate(fAng);
   if (S.mask === "cat") {
-    // 耳朵
     for (const dir of [-1, 1]) {
       ctx.fillStyle = "#ffbd59"; ctx.strokeStyle = "#3b2209"; ctx.lineWidth = r * .07;
-      ctx.beginPath();
-      ctx.moveTo(dir * r * .25, -r * .85);
-      ctx.lineTo(dir * r * .92, -r * 1.38);
-      ctx.lineTo(dir * r * .95, -r * .42);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dir * r * .25, -r * .85); ctx.lineTo(dir * r * .92, -r * 1.38); ctx.lineTo(dir * r * .95, -r * .42); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#ff8fa3";
-      ctx.beginPath();
-      ctx.moveTo(dir * r * .38, -r * .82);
-      ctx.lineTo(dir * r * .82, -r * 1.18);
-      ctx.lineTo(dir * r * .84, -r * .52);
-      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(dir * r * .38, -r * .82); ctx.lineTo(dir * r * .82, -r * 1.18); ctx.lineTo(dir * r * .84, -r * .52); ctx.closePath(); ctx.fill();
     }
-    // 脸盘
     ctx.fillStyle = "#ffd17a"; ctx.strokeStyle = "#3b2209"; ctx.lineWidth = r * .07;
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.05, r * 0.96, 0, 0, 7); ctx.fill(); ctx.stroke();
-    // 额头虎纹
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.05, r * .96, 0, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#d9822b";
-    for (const ox of [-.22, 0, .22]) {
-      ctx.beginPath(); ctx.roundRect(ox * r - r * .06, -r * .9, r * .12, r * .3, r * .06); ctx.fill();
-    }
-    // 眼睛
+    for (const ox of [-.22, 0, .22]) { ctx.beginPath(); ctx.roundRect(ox * r - r * .06, -r * .9, r * .12, r * .3, r * .06); ctx.fill(); }
     for (const dir of [-1, 1]) {
-      ctx.fillStyle = "#22150a";
-      ctx.beginPath(); ctx.ellipse(dir * r * .38, -r * .08, r * .14, r * .18, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.beginPath(); ctx.arc(dir * r * .34, -r * .14, r * .055, 0, 7); ctx.fill();
-      // 腮红
-      ctx.fillStyle = "rgba(255,115,140,.55)";
-      ctx.beginPath(); ctx.ellipse(dir * r * .6, r * .18, r * .16, r * .09, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#22150a"; ctx.beginPath(); ctx.ellipse(dir * r * .38, -r * .08, r * .14, r * .18, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(dir * r * .34, -r * .14, r * .055, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,115,140,.55)"; ctx.beginPath(); ctx.ellipse(dir * r * .6, r * .18, r * .16, r * .09, 0, 0, 7); ctx.fill();
     }
-    // 鼻子和猫嘴
-    ctx.fillStyle = "#ff6b8b";
-    ctx.beginPath(); ctx.moveTo(-r * .11, r * .12); ctx.lineTo(r * .11, r * .12); ctx.lineTo(0, r * .24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ff6b8b"; ctx.beginPath(); ctx.moveTo(-r * .11, r * .12); ctx.lineTo(r * .11, r * .12); ctx.lineTo(0, r * .24); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = "#3b2209"; ctx.lineWidth = r * .06; ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.arc(-r * .13, r * .28, r * .13, 0, Math.PI * .85);
-    ctx.moveTo(0, r * .24);
-    ctx.arc(r * .13, r * .28, r * .13, Math.PI * .15, Math.PI);
-    ctx.stroke();
-    // 胡须
+    ctx.beginPath(); ctx.arc(-r * .13, r * .28, r * .13, 0, Math.PI * .85); ctx.moveTo(0, r * .24); ctx.arc(r * .13, r * .28, r * .13, Math.PI * .15, Math.PI); ctx.stroke();
     ctx.lineWidth = r * .045;
     for (const dir of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(dir * r * .52, r * .16); ctx.lineTo(dir * r * 1.18, r * .06);
-      ctx.moveTo(dir * r * .52, r * .28); ctx.lineTo(dir * r * 1.18, r * .34);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dir * r * .52, r * .16); ctx.lineTo(dir * r * 1.18, r * .06); ctx.moveTo(dir * r * .52, r * .28); ctx.lineTo(dir * r * 1.18, r * .34); ctx.stroke();
     }
   } else if (S.mask === "panda") {
-    // 黑圆耳
     ctx.fillStyle = "#1c1c1c";
-    for (const dir of [-1, 1]) {
-      ctx.beginPath(); ctx.arc(dir * r * .78, -r * .78, r * .34, 0, 7); ctx.fill();
-    }
-    // 白脸
+    for (const dir of [-1, 1]) { ctx.beginPath(); ctx.arc(dir * r * .78, -r * .78, r * .34, 0, 7); ctx.fill(); }
     ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#1c1c1c"; ctx.lineWidth = r * .07;
     ctx.beginPath(); ctx.ellipse(0, 0, r * 1.05, r * .98, 0, 0, 7); ctx.fill(); ctx.stroke();
-    // 黑眼圈 + 萌眼
     for (const dir of [-1, 1]) {
-      ctx.fillStyle = "#1c1c1c";
-      ctx.beginPath(); ctx.ellipse(dir * r * .38, -r * .06, r * .26, r * .32, dir * -.25, 0, 7); ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.beginPath(); ctx.arc(dir * r * .36, -r * .1, r * .09, 0, 7); ctx.fill();
-      ctx.fillStyle = "#111";
-      ctx.beginPath(); ctx.arc(dir * r * .36, -r * .1, r * .045, 0, 7); ctx.fill();
-      ctx.fillStyle = "rgba(255,130,150,.5)";
-      ctx.beginPath(); ctx.ellipse(dir * r * .62, r * .24, r * .14, r * .08, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#1c1c1c"; ctx.beginPath(); ctx.ellipse(dir * r * .38, -r * .06, r * .26, r * .32, dir * -.25, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(dir * r * .36, -r * .1, r * .09, 0, 7); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(dir * r * .36, -r * .1, r * .045, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,130,150,.5)"; ctx.beginPath(); ctx.ellipse(dir * r * .62, r * .24, r * .14, r * .08, 0, 0, 7); ctx.fill();
     }
-    // 鼻嘴
-    ctx.fillStyle = "#1c1c1c";
-    ctx.beginPath(); ctx.ellipse(0, r * .2, r * .15, r * .1, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1c1c1c"; ctx.beginPath(); ctx.ellipse(0, r * .2, r * .15, r * .1, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = "#1c1c1c"; ctx.lineWidth = r * .06; ctx.lineCap = "round";
     ctx.beginPath(); ctx.arc(0, r * .34, r * .18, .2, Math.PI - .2); ctx.stroke();
   } else if (S.mask === "cyber") {
-    // 赛博头盔全覆盖
     const g = ctx.createLinearGradient(0, -r, 0, r);
     g.addColorStop(0, "#232a45"); g.addColorStop(1, "#101424");
     ctx.fillStyle = g; ctx.strokeStyle = "#00f0ff"; ctx.lineWidth = r * .06;
-    ctx.beginPath();
-    ctx.roundRect(-r * .98, -r * 1.05, r * 1.96, r * 2.1, [r * .85, r * .85, r * .65, r * .65]);
-    ctx.fill(); ctx.stroke();
-    // 发光护目镜
+    ctx.beginPath(); ctx.roundRect(-r * .98, -r * 1.05, r * 1.96, r * 2.1, [r * .85, r * .85, r * .65, r * .65]); ctx.fill(); ctx.stroke();
     const vg = ctx.createLinearGradient(-r * .8, 0, r * .8, 0);
     vg.addColorStop(0, "#00e5ff"); vg.addColorStop(.5, "#7c4dff"); vg.addColorStop(1, "#ff2e93");
-    ctx.fillStyle = vg;
-    ctx.beginPath(); ctx.roundRect(-r * .82, -r * .36, r * 1.64, r * .52, r * .22); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.35)";
-    ctx.beginPath(); ctx.roundRect(-r * .68, -r * .28, r * 1.36, r * .14, r * .07); ctx.fill();
-    // 呼吸灯嘴格栅
+    ctx.fillStyle = vg; ctx.beginPath(); ctx.roundRect(-r * .82, -r * .36, r * 1.64, r * .52, r * .22); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.roundRect(-r * .68, -r * .28, r * 1.36, r * .14, r * .07); ctx.fill();
     ctx.fillStyle = "#00f0ff";
     for (let i = -2; i <= 2; i++) {
       const h = r * (.14 + .06 * Math.abs(Math.sin(S.t * 6 + i)));
       ctx.fillRect(i * r * .18 - r * .05, r * .46 - h / 2, r * .1, h);
     }
   } else if (S.mask === "shades") {
-    // 酷炫像素墨镜 + 绅士胡子
     ctx.fillStyle = "#111"; ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = r * .05;
-    ctx.beginPath();
-    ctx.roundRect(-r * .95, -r * .34, r * .85, r * .46, r * .1);
-    ctx.roundRect(r * .10, -r * .34, r * .85, r * .46, r * .1);
-    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-r * .95, -r * .34, r * .85, r * .46, r * .1); ctx.roundRect(r * .10, -r * .34, r * .85, r * .46, r * .1); ctx.fill(); ctx.stroke();
     ctx.fillRect(-r * .14, -r * .22, r * .28, r * .14);
     ctx.fillStyle = "rgba(255,255,255,.45)";
-    ctx.fillRect(-r * .82, -r * .25, r * .28, r * .1);
-    ctx.fillRect(r * .23, -r * .25, r * .28, r * .1);
-    // 绅士胡子
+    ctx.fillRect(-r * .82, -r * .25, r * .28, r * .1); ctx.fillRect(r * .23, -r * .25, r * .28, r * .1);
     ctx.fillStyle = "#2b1b0e";
-    ctx.beginPath();
-    ctx.moveTo(0, r * .36);
-    ctx.quadraticCurveTo(-r * .35, r * .18, -r * .78, r * .48);
-    ctx.quadraticCurveTo(-r * .35, r * .58, 0, r * .46);
-    ctx.quadraticCurveTo(r * .35, r * .58, r * .78, r * .48);
-    ctx.quadraticCurveTo(r * .35, r * .18, 0, r * .36);
-    ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, r * .36); ctx.quadraticCurveTo(-r * .35, r * .18, -r * .78, r * .48); ctx.quadraticCurveTo(-r * .35, r * .58, 0, r * .46); ctx.quadraticCurveTo(r * .35, r * .58, r * .78, r * .48); ctx.quadraticCurveTo(r * .35, r * .18, 0, r * .36); ctx.fill();
   }
-
   ctx.restore();
 }
 
-// ---------------- 管道 & 樱桃（复刻 Flappy Bord 2） ----------------
+// ---------------- 管道 & 樱桃 ----------------
 function getPipeWidth() { return clamp(WU * .155, 7.2, 11.2); }
-
 function makePipe(x) {
   const pw = getPipeWidth();
   const gap = clamp(28.5 - S.level * 1.1, 23, 28.5);
   const prev = S.pipes[S.pipes.length - 1];
   let c;
-  if (!prev) {
-    c = rand(30, 44);
-  } else {
-    const prevC = (prev.gapTop + prev.gapBot) / 2;
-    const roll = Math.random();
+  if (!prev) c = rand(30, 44);
+  else {
+    const prevC = (prev.gapTop + prev.gapBot) / 2, roll = Math.random();
     if (roll < 0.72) c = prevC < 50 ? rand(62, 76) : rand(23, 37);
     else if (roll < 0.90) c = rand(40, 58);
     else c = prevC < 50 ? rand(24, 38) : rand(62, 75);
@@ -637,7 +599,6 @@ function makePipe(x) {
   }
   return pipe;
 }
-
 function pipeGrad(x0, x1, theme) {
   const g = ctx.createLinearGradient(x0, 0, x1, 0);
   g.addColorStop(0, theme.c0); g.addColorStop(.18, theme.c1);
@@ -645,12 +606,10 @@ function pipeGrad(x0, x1, theme) {
   g.addColorStop(.84, theme.c3); g.addColorStop(1, theme.c4);
   return g;
 }
-
 function drawPipe(p, theme, alpha) {
   const capH = 3.1, capExtra = p.w * 0.08;
   const cx = p.x - capExtra, cw = p.w + capExtra * 2;
-  ctx.save();
-  ctx.globalAlpha = alpha;
+  ctx.save(); ctx.globalAlpha = alpha;
   ctx.strokeStyle = "#182412"; ctx.lineWidth = 0.45;
   const topBodyH = Math.max(0, p.gapTop - capH);
   if (topBodyH > 0) {
@@ -667,61 +626,26 @@ function drawPipe(p, theme, alpha) {
   if (p.cherry && !p.cherry.taken) drawCherry(p.x + p.cherry.dx, p.cherry.y, S.t);
   ctx.restore();
 }
-
 function drawCherry(x, y, t) {
   const bob = Math.sin(t * 6) * 0.6;
   ctx.save(); ctx.translate(x, y + bob);
   ctx.strokeStyle = "#2b7a1a"; ctx.lineWidth = 0.55; ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(-1.3, 0.2); ctx.quadraticCurveTo(-0.5, -2.5, 0.7, -3.2);
-  ctx.moveTo(1.4, 0.6); ctx.quadraticCurveTo(1.2, -1.8, 0.7, -3.2);
-  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-1.3, 0.2); ctx.quadraticCurveTo(-0.5, -2.5, 0.7, -3.2); ctx.moveTo(1.4, 0.6); ctx.quadraticCurveTo(1.2, -1.8, 0.7, -3.2); ctx.stroke();
   ctx.fillStyle = "#52c432"; ctx.strokeStyle = "#183d10"; ctx.lineWidth = 0.32;
   ctx.beginPath(); ctx.ellipse(1.7, -2.7, 1.15, 0.55, -.35, 0, 7); ctx.fill(); ctx.stroke();
   for (const [ox, oy] of [[-1.35, 1.0], [1.35, 1.35]]) {
     ctx.fillStyle = "#e62424"; ctx.strokeStyle = "#3b0a0a"; ctx.lineWidth = 0.42;
     ctx.beginPath(); ctx.arc(ox, oy, 1.55, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,.85)";
-    ctx.beginPath(); ctx.arc(ox - 0.5, oy - 0.5, 0.42, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(ox - 0.5, oy - 0.5, 0.42, 0, 7); ctx.fill();
   }
   ctx.restore();
 }
-
 function circleRect(cx, cy, r, rx, ry, rw, rh) {
   const nx = clamp(cx, rx, rx + rw), ny = clamp(cy, ry, ry + rh);
   return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
 }
 
-// ---------------- 角色绘制 ----------------
-function drawFlappyBird(x, y, ang, t, dead) {
-  const s = 7.4;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-  const flap = dead ? 0 : Math.sin(t * 28);
-  ctx.beginPath(); ctx.ellipse(0, 0, s * .56, s * .42, 0, 0, 7);
-  const g = ctx.createLinearGradient(0, -s * .42, 0, s * .42);
-  g.addColorStop(0, "#ff9914"); g.addColorStop(.55, "#ffba26"); g.addColorStop(1, "#ffe58a");
-  ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = "#1d1208"; ctx.lineWidth = s * .07; ctx.stroke();
-  ctx.save(); ctx.translate(-s * .18, s * .02 + flap * s * .08); ctx.rotate(flap * .25);
-  ctx.beginPath(); ctx.ellipse(0, 0, s * .25, s * .17, -.12, 0, 7);
-  ctx.fillStyle = "#fff8dc"; ctx.fill(); ctx.strokeStyle = "#1d1208"; ctx.lineWidth = s * .06; ctx.stroke();
-  ctx.restore();
-  ctx.beginPath(); ctx.ellipse(s * .22, -s * .11, s * .19, s * .21, 0, 0, 7);
-  ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#1d1208"; ctx.lineWidth = s * .06; ctx.stroke();
-  if (dead) {
-    ctx.strokeStyle = "#111"; ctx.lineWidth = s * .06; ctx.beginPath();
-    ctx.moveTo(s * .16, -s * .18); ctx.lineTo(s * .30, -s * .04);
-    ctx.moveTo(s * .30, -s * .18); ctx.lineTo(s * .16, -s * .04); ctx.stroke();
-  } else {
-    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(s * .28, -s * .1, s * .075, 0, 7); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s * .30, -s * .13, s * .025, 0, 7); ctx.fill();
-  }
-  ctx.fillStyle = "#f2511b"; ctx.strokeStyle = "#1d1208"; ctx.lineWidth = s * .06;
-  ctx.beginPath(); ctx.roundRect(s * .30, 0, s * .38, s * .15, s * .07); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(s * .28, s * .14, s * .34, s * .13, s * .06); ctx.fill(); ctx.stroke();
-  ctx.restore();
-}
-
+// ---------------- 固定主角：小蜜蜂 🐝 ----------------
 function drawWing(x, y, s, flap, alpha) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(-.35 + flap * .4);
   ctx.scale(1, .45 + .55 * Math.abs(flap));
@@ -731,7 +655,7 @@ function drawWing(x, y, s, flap, alpha) {
   ctx.restore();
 }
 function drawBee(x, y, ang, t, dead) {
-  const s = 7.4;
+  const s = 7.6;
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
   const flap = dead ? .3 : Math.sin(t * 50);
   drawWing(-s * .08, -s * .26, s, flap, .55);
@@ -769,7 +693,7 @@ function drawBee(x, y, ang, t, dead) {
   ctx.restore();
 }
 
-// ---------------- 摄像头 & MediaPipe PoseLandmarker ----------------
+// ---------------- 摄像头 & iOS 稳定版 MediaPipe 加载 ----------------
 async function requestWakeLock() {
   if (!navigator.wakeLock || wakeLock) return;
   try {
@@ -778,41 +702,101 @@ async function requestWakeLock() {
   } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && S.control === "cam" && S.mode !== "menu") requestWakeLock();
+  if (document.visibilityState === "visible" && S.mode !== "menu") requestWakeLock();
 });
 
 async function enableCamera() {
   if (S.camOn) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    throw new Error("需要 HTTPS 环境才能开启摄像头");
+    throw new Error("需要 HTTPS 环境才能使用摄像头");
   }
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
     audio: false,
   });
-  video.srcObject = stream; await video.play(); S.camOn = true;
+  video.srcObject = stream;
+  await video.play();
+  S.camOn = true;
 }
 
-async function loadPoseDetector() {
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error(label + "超时")), ms)),
+  ]);
+}
+
+// 带实时下载进度的模型拉取，避免手机端看起来像卡死
+async function fetchModelBuffer(url, onProgress) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const total = +(res.headers.get("content-length") || 0);
+    if (!res.body || !total) {
+      const buf = new Uint8Array(await res.arrayBuffer());
+      onProgress(100);
+      return buf;
+    }
+    const reader = res.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      loaded += value.length;
+      onProgress(Math.min(99, Math.round((loaded / total) * 100)));
+    }
+    const out = new Uint8Array(loaded);
+    let offset = 0;
+    for (const c of chunks) { out.set(c, offset); offset += c.length; }
+    onProgress(100);
+    return out;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadPoseDetector(onStatus) {
   if (poseLandmarker) return;
   const createFrom = async (baseUrl, modelUrl) => {
-    const { PoseLandmarker, FilesetResolver } = await import(`${baseUrl}/vision_bundle.mjs`);
-    const vision = await FilesetResolver.forVisionTasks(`${baseUrl}/wasm`);
-    const opts = d => ({
-      baseOptions: { modelAssetPath: modelUrl, delegate: d },
+    onStatus("加载引擎脚本…");
+    const { PoseLandmarker, FilesetResolver } = await withTimeout(
+      import(`${baseUrl}/vision_bundle.mjs`), 15000, "加载脚本"
+    );
+    onStatus("初始化 WASM…");
+    const vision = await withTimeout(
+      FilesetResolver.forVisionTasks(`${baseUrl}/wasm`), 20000, "加载 WASM"
+    );
+    const modelBuffer = await fetchModelBuffer(modelUrl, pct => onStatus(`下载模型 ${pct}%…`));
+    onStatus("启动识别引擎…");
+
+    const build = d => PoseLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetBuffer: modelBuffer, delegate: d },
       runningMode: "VIDEO",
       numPoses: 1,
       minPoseDetectionConfidence: 0.48,
       minPosePresenceConfidence: 0.48,
       minTrackingConfidence: 0.48,
     });
-    try { return await PoseLandmarker.createFromOptions(vision, opts("GPU")); }
-    catch (e) { return await PoseLandmarker.createFromOptions(vision, opts("CPU")); }
+
+    // iOS Safari / 微信 WKWebView 下 GPU delegate 极易卡死，直接使用稳定的 CPU 模式
+    if (IS_IOS) {
+      return await withTimeout(build("CPU"), 15000, "初始化 CPU 引擎");
+    }
+    try {
+      return await withTimeout(build("GPU"), 5000, "初始化 GPU 引擎");
+    } catch (e) {
+      return await withTimeout(build("CPU"), 15000, "初始化 CPU 引擎");
+    }
   };
+
   try {
     poseLandmarker = await createFrom(LOCAL_MP, `${LOCAL_MP}/pose_landmarker_lite.task`);
   } catch (localErr) {
-    console.warn("Local PoseLandmarker failed, falling back to CDN:", localErr);
+    console.warn("Local MediaPipe failed, trying CDN:", localErr);
     poseLandmarker = await createFrom(CDN_MP, CDN_POSE_MODEL);
   }
 }
@@ -821,74 +805,42 @@ function lmToScreen(p, vw, vh, s, dx, dy) {
   return { x: W - (dx + p.x * vw * s), y: dy + p.y * vh * s };
 }
 
-// 升级版严格防作弊：手机立放倾角 + 双臂撑地入镜 + 拒绝直立蹲起 + 动态屈肘验证
 function evaluatePushupPosture(lm, vh, s, dy) {
-  // 1) 手机倾角检测（防 30° 仰拍只露头肩蹲起）
   if (tilt.available && !tilt.ok) {
-    return { ok: false, reason: `手机太斜（${Math.round(Math.abs(tilt.beta))}°），请把手机立在地上（60°~90°）` };
+    return { ok: false, reason: `手机太斜（${Math.round(Math.abs(tilt.beta))}°），请立在地上（60°~90°）` };
   }
-
-  const lSh = lm[11], rSh = lm[12];
-  const lEl = lm[13], rEl = lm[14];
-  const lWr = lm[15], rWr = lm[16];
-  const lHip = lm[23], rHip = lm[24];
+  const lSh = lm[11], rSh = lm[12], lEl = lm[13], rEl = lm[14], lWr = lm[15], rWr = lm[16], lHip = lm[23], rHip = lm[24];
   const vis = (p, th = 0.48) => p && (p.visibility ?? 1) > th;
 
-  if (!vis(lSh, 0.5) || !vis(rSh, 0.5)) {
-    return { ok: false, reason: "请退后一点，让双肩和双臂完整入镜" };
-  }
+  if (!vis(lSh, 0.5) || !vis(rSh, 0.5)) return { ok: false, reason: "请退后一点，让双肩和双臂完整入镜" };
   const shSpan = Math.abs(lSh.x - rSh.x);
-  if (shSpan < 0.14) {
-    return { ok: false, reason: "请正对手机进入俯卧撑姿势" };
-  }
-  if (Math.abs(lSh.y - rSh.y) > 0.15) {
-    return { ok: false, reason: "请保持双肩水平，双手撑在地上" };
-  }
+  if (shSpan < 0.14) return { ok: false, reason: "请正对手机进入俯卧撑姿势" };
+  if (Math.abs(lSh.y - rSh.y) > 0.15) return { ok: false, reason: "请保持双肩水平，双手撑在地上" };
 
-  // 2) 拒绝手部抬起（拿手机）
   if ((vis(lWr, 0.45) && lWr.y < lSh.y + 0.05) || (vis(rWr, 0.45) && rWr.y < rSh.y + 0.05)) {
-    return { ok: false, reason: "检测到手部抬起，请将手机立在地上并双手撑地" };
+    return { ok: false, reason: "检测到手部抬起，请将手机立地上并双手撑地" };
   }
 
-  // 3) 拒绝直立/蹲起躯干（俯卧时髋部因纵深透视靠近双肩，蹲起/站立时髋部远在双肩下方）
   const shY = (lSh.y + rSh.y) / 2;
   if (vis(lHip, 0.45) && vis(rHip, 0.45)) {
     const hipY = (lHip.y + rHip.y) / 2;
-    const torsoDrop = hipY - shY;
-    if (torsoDrop > shSpan * 1.12) {
-      return { ok: false, reason: "检测到身体直立/蹲起，请趴下进入平板俯卧撑姿势" };
-    }
+    if (hipY - shY > shSpan * 1.12) return { ok: false, reason: "检测到身体直立/蹲起，请趴下进入俯卧撑姿势" };
   }
 
-  // 4) 必须清晰看到双肘支撑（30° 仰拍只露头和肩膀时双肘不可见，直接拦截）
-  if (!vis(lEl, 0.5) || !vis(rEl, 0.5)) {
-    return { ok: false, reason: "未看到双臂撑地，请将手机立正并退后一点" };
-  }
+  if (!vis(lEl, 0.5) || !vis(rEl, 0.5)) return { ok: false, reason: "未看到双臂撑地，请将手机立正并退后一点" };
 
-  const elY = (lEl.y + rEl.y) / 2;
-  const elSpan = Math.abs(lEl.x - rEl.x);
-  const shWorldY = (dy + shY * vh * s) / U;
-  const elWorldY = (dy + elY * vh * s) / U;
-  const armDrop = elWorldY - shWorldY;
-  const elRatio = elSpan / Math.max(shSpan, 0.05);
+  const elY = (lEl.y + rEl.y) / 2, elSpan = Math.abs(lEl.x - rEl.x);
+  const shWorldY = (dy + shY * vh * s) / U, elWorldY = (dy + elY * vh * s) / U;
+  const armDrop = elWorldY - shWorldY, elRatio = elSpan / Math.max(shSpan, 0.05);
 
-  const elbowsBelowShoulders = (lEl.y > lSh.y + 0.05) && (rEl.y > rSh.y + 0.05);
-  const deepPushupFlare = (shWorldY > 52) && (elRatio > 1.06) && (elY > shY - 0.08);
-  if (!elbowsBelowShoulders && !deepPushupFlare) {
-    return { ok: false, reason: "请双手撑地，保持标准俯卧撑姿势" };
-  }
-  if (elRatio < 0.78) {
-    return { ok: false, reason: "请将双手分开撑在地上（略宽于肩）" };
-  }
+  const elbowsBelow = (lEl.y > lSh.y + 0.05) && (rEl.y > rSh.y + 0.05);
+  const deepFlare = (shWorldY > 52) && (elRatio > 1.06) && (elY > shY - 0.08);
+  if (!elbowsBelow && !deepFlare) return { ok: false, reason: "请双手撑地，保持标准俯卧撑姿势" };
+  if (elRatio < 0.78) return { ok: false, reason: "请将双手分开撑在地上（略宽于肩）" };
 
-  // 5) 动态防蹲起验证：下降时真俯卧撑必然伴随「肩肘距缩小」或「手肘外展」
-  //    如果肩和肘像刚体一样同步上下平移，则是蹲起作弊！
   if (S.mode === "ready" || S.mode === "countdown") {
-    // 准备阶段记录撑起高位基线
     if (pose.baseShY === null || shWorldY < pose.baseShY) {
-      pose.baseShY = shWorldY;
-      pose.baseArmDrop = armDrop;
-      pose.baseElRatio = elRatio;
+      pose.baseShY = shWorldY; pose.baseArmDrop = armDrop; pose.baseElRatio = elRatio;
     }
     pose.squatFlag = false;
   } else if (S.mode === "play" && pose.baseShY !== null) {
@@ -900,16 +852,13 @@ function evaluatePushupPosture(lm, vh, s, dy) {
     } else if (shWorldY > pose.baseShY + 12) {
       const dropShrink = pose.baseArmDrop - armDrop;
       const flareGain = elRatio - pose.baseElRatio;
-      // 蹲起时双肩下移 >12%，但肩肘距离几乎不变 (<2.2) 且手肘没有外展 (<0.08)
       if (dropShrink < 2.2 && flareGain < 0.08) {
         pose.squatFlag = true;
-        return { ok: false, reason: "检测到蹲起/非屈肘动作，请双手撑地做标准俯卧撑" };
-      } else {
-        pose.squatFlag = false;
+        return { ok: false, reason: "检测到蹲起动作，请屈肘做标准俯卧撑" };
       }
+      pose.squatFlag = false;
     }
   }
-
   return { ok: true, reason: "" };
 }
 
@@ -932,55 +881,38 @@ function detectPose() {
   const lEye = lm[2], rEye = lm[5], nose = lm[0], lEar = lm[7], rEar = lm[8];
   const vis = (p, th = 0.35) => p && (p.visibility ?? 1) > th;
 
-  // 双眼水平线
   let eyeNormY = null;
   if (vis(lEye) && vis(rEye)) eyeNormY = (lEye.y + rEye.y) / 2;
   else if (vis(nose)) eyeNormY = nose.y - 0.02;
+  if (eyeNormY !== null) { pose.eyeY = (dy + eyeNormY * vh * s) / U; pose.hasEye = true; pose.lastSeen = S.t; }
+  else pose.hasEye = false;
 
-  if (eyeNormY !== null) {
-    pose.eyeY = (dy + eyeNormY * vh * s) / U;
-    pose.hasEye = true; pose.lastSeen = S.t;
-  } else {
-    pose.hasEye = false;
-  }
-
-  // 面具平滑定位
   if (vis(lEye) && vis(rEye)) {
-    const pLE = lmToScreen(lEye, vw, vh, s, dx, dy);
-    const pRE = lmToScreen(rEye, vw, vh, s, dx, dy);
+    const pLE = lmToScreen(lEye, vw, vh, s, dx, dy), pRE = lmToScreen(rEye, vw, vh, s, dx, dy);
     const pN = vis(nose) ? lmToScreen(nose, vw, vh, s, dx, dy) : { x: (pLE.x + pRE.x) / 2, y: (pLE.y + pRE.y) / 2 + 12 };
-    const cx = (pLE.x + pRE.x) * 0.3 + pN.x * 0.4;
-    const cy = (pLE.y + pRE.y) * 0.42 + pN.y * 0.58;
-    const eyeDist = Math.hypot(pLE.x - pRE.x, pLE.y - pRE.y);
-    let fw = eyeDist * 2.55;
+    const cx = (pLE.x + pRE.x) * 0.3 + pN.x * 0.4, cy = (pLE.y + pRE.y) * 0.42 + pN.y * 0.58;
+    let fw = Math.hypot(pLE.x - pRE.x, pLE.y - pRE.y) * 2.55;
     if (vis(lEar, 0.4) && vis(rEar, 0.4)) {
       const pLA = lmToScreen(lEar, vw, vh, s, dx, dy), pRA = lmToScreen(rEar, vw, vh, s, dx, dy);
       fw = Math.max(fw * 0.85, Math.hypot(pLA.x - pRA.x, pLA.y - pRA.y) * 1.15);
     }
     const ang = Math.atan2(pLE.y - pRE.y, pLE.x - pRE.x);
-    if (!pose.faceOk) {
-      pose.fx = cx; pose.fy = cy; pose.fw = fw; pose.fAng = ang;
-    } else {
-      pose.fx += (cx - pose.fx) * 0.45;
-      pose.fy += (cy - pose.fy) * 0.45;
-      pose.fw += (fw - pose.fw) * 0.35;
-      pose.fAng += (ang - pose.fAng) * 0.35;
+    if (!pose.faceOk) { pose.fx = cx; pose.fy = cy; pose.fw = fw; pose.fAng = ang; }
+    else {
+      pose.fx += (cx - pose.fx) * 0.45; pose.fy += (cy - pose.fy) * 0.45;
+      pose.fw += (fw - pose.fw) * 0.35; pose.fAng += (ang - pose.fAng) * 0.35;
     }
     pose.faceOk = true;
-  } else {
-    pose.faceOk = false;
-  }
+  } else pose.faceOk = false;
 
   const lSh = lm[11], rSh = lm[12];
   if (vis(lSh) && vis(rSh)) pose.shY = (dy + ((lSh.y + rSh.y) / 2) * vh * s) / U;
 
   if (S.strict) {
     const check = evaluatePushupPosture(lm, vh, s, dy);
-    pose.postureOk = check.ok;
-    pose.reason = check.reason;
+    pose.postureOk = check.ok; pose.reason = check.reason;
   } else {
-    pose.postureOk = pose.hasEye;
-    pose.reason = pose.hasEye ? "" : "未检测到人脸";
+    pose.postureOk = pose.hasEye; pose.reason = pose.hasEye ? "" : "未检测到人脸";
   }
 
   if (pose.postureOk && pose.hasEye && !pose.squatFlag) {
@@ -1004,34 +936,37 @@ function countPushup(y) {
 }
 
 // ---------------- 游戏流程 ----------------
-function toast(msg, ms = 2800) {
+function toast(msg, ms = 2600) {
   const t = $("toast"); t.textContent = msg; t.style.opacity = 1;
   clearTimeout(toast._t); if (ms) toast._t = setTimeout(() => t.style.opacity = 0, ms);
 }
 
-async function start(control) {
+async function startGame() {
   ensureAudio();
-  $("btnCam").disabled = $("btnTouch").disabled = true;
-  if (control === "cam") {
+  const btn = $("btnStart");
+  btn.disabled = true;
+  const setStatus = txt => { btn.textContent = txt; };
+  try {
+    setStatus("⏳ 正在打开摄像头…");
     await initTiltSensor();
-    try { toast("正在打开摄像头…", 0); await enableCamera(); requestWakeLock(); }
-    catch (e) { toast("无法打开摄像头（" + (e.message || e.name) + "），已切换为触屏模式", 4500); control = "touch"; }
-    if (control === "cam") {
-      try { toast("正在加载姿态识别模型…", 0); await loadPoseDetector(); toast("请把手机立在地上并双手撑地 💪", 2600); }
-      catch (e) { console.error(e); toast("模型加载失败，已切换为触屏模式", 4500); control = "touch"; }
-    }
+    await enableCamera();
+    requestWakeLock();
+    await loadPoseDetector(msg => setStatus("⏳ " + msg));
+    $("menu").classList.add("hidden");
+    $("hudBar").classList.remove("hidden");
+    toast("准备就绪！把手机立地上并双手撑地 💪", 2400);
+    startRound();
+  } catch (e) {
+    console.error(e);
+    toast("启动失败：" + (e.message || e.name || "请检查网络与摄像头权限"), 4500);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📷 开始挑战";
   }
-  $("btnCam").disabled = $("btnTouch").disabled = false;
-  S.control = control;
-  $("menu").classList.add("hidden");
-  $("hudBar").classList.remove("hidden");
-  $("btnHudMask").style.display = control === "cam" ? "" : "none";
-  startRound();
 }
 
 function startRound() {
-  clearTimeout(overTimer);
-  clearTimeout(rec.stopTimer);
+  clearTimeout(overTimer); clearTimeout(rec.stopTimer);
   S.pipes = []; S.popups = []; S.score = 0; S.pipesPassed = 0; S.level = 0; S.ghostT = 0; S.overT = 0;
   S.readyHold = 0; S.pauseAutoRestart = false;
   push.count = 0; push.state = "up"; push.top = null; push.bottom = null;
@@ -1039,21 +974,14 @@ function startRound() {
   $("over").classList.add("hidden");
   $("recBox").classList.add("hidden");
   $("recPreview").classList.add("hidden");
-  if (S.control === "cam" && S.strict) {
-    S.mode = "ready";
-  } else {
-    beginCountdown();
-  }
+  if (S.strict) S.mode = "ready";
+  else beginCountdown();
 }
 
 function beginCountdown() {
-  S.mode = "countdown";
-  S.countdown = 3;
-  player.y = player.ty;
-  sfx.beep(false);
-  if (S.control === "cam" && S.autoRec && !rec.recording) {
-    startRecording(true);
-  }
+  S.mode = "countdown"; S.countdown = 3;
+  bee.y = bee.ty; sfx.beep(false);
+  if (S.autoRec && !rec.recording) startRecording(true);
 }
 
 function addPopup(text, x, y, color = "#ff5722", size = 8.5) {
@@ -1064,56 +992,47 @@ function gameOver() {
   S.mode = "over"; S.overT = 0; sfx.hit();
   if (S.score > S.best) { S.best = S.score; localStorage.setItem("fpu_best", S.best); }
   $("oScore").textContent = S.score; $("oBest").textContent = S.best; $("oPush").textContent = push.count;
-  $("oPushWrap").style.display = S.control === "cam" ? "" : "none";
-  if (rec.recording && S.autoRec) {
-    rec.stopTimer = setTimeout(() => stopRecording(), 550);
-  }
+  if (rec.recording && S.autoRec) rec.stopTimer = setTimeout(() => stopRecording(), 550);
   clearTimeout(overTimer);
-  overTimer = setTimeout(() => { if (S.mode === "over") $("over").classList.remove("hidden"); }, 480);
+  overTimer = setTimeout(() => { if (S.mode === "over") $("over").classList.remove("hidden"); }, 450);
 }
 
 function toMenu() {
-  clearTimeout(overTimer);
-  stopRecording();
+  clearTimeout(overTimer); stopRecording();
   S.mode = "menu"; S.pipes = []; S.popups = [];
   $("over").classList.add("hidden"); $("hudBar").classList.add("hidden"); $("menu").classList.remove("hidden");
 }
 
 function update(dt) {
   S.t += dt;
-  player.x = clamp(WU * .21, 9.5, 28);
-  if (S.camOn && S.control === "cam") detectPose();
+  bee.x = clamp(WU * .21, 9.5, 28);
+  if (S.camOn) detectPose();
   if (rec.recording) updateRecBtn();
 
   if (S.mode === "menu") {
-    player.ty = 50 + Math.sin(S.t * 2) * 8;
-  } else if (S.control === "cam") {
-    if (pose.postureOk && pose.hasEye) {
-      pose.badDuration = 0;
-      player.ty = clamp(pose.eyeY, 6, 94);
-    } else {
-      pose.badDuration += dt;
-    }
+    bee.ty = 50 + Math.sin(S.t * 2) * 8;
+  } else if (pose.postureOk && pose.hasEye) {
+    pose.badDuration = 0;
+    bee.ty = clamp(pose.eyeY, 6, 94);
   } else {
-    player.ty = clamp(S.pointerY, 6, 94);
+    pose.badDuration += dt;
   }
 
   if (S.mode !== "over") {
-    const prev = player.y;
-    const rate = S.control === "cam" ? 22 : 16;
-    player.y += (player.ty - player.y) * (1 - Math.exp(-dt * rate));
-    const vy = (player.y - prev) / Math.max(dt, 1e-3);
-    player.angle += (clamp(vy * .01, -.5, .5) - player.angle) * (1 - Math.exp(-dt * 10));
+    const prev = bee.y;
+    bee.y += (bee.ty - bee.y) * (1 - Math.exp(-dt * 22));
+    const vy = (bee.y - prev) / Math.max(dt, 1e-3);
+    bee.angle += (clamp(vy * .01, -.5, .5) - bee.angle) * (1 - Math.exp(-dt * 10));
   } else {
-    player.angle = Math.min(player.angle + dt * 4.5, 1.45);
-    player.y = Math.min(player.y + dt * 65 * Math.min(1, S.overT * 2.2), 104);
+    bee.angle = Math.min(bee.angle + dt * 4.5, 1.45);
+    bee.y = Math.min(bee.y + dt * 65 * Math.min(1, S.overT * 2.2), 104);
     if (!S.pauseAutoRestart) S.overT += dt;
-    if (S.control === "cam" && !S.pauseAutoRestart) {
+    if (!S.pauseAutoRestart) {
       const left = Math.ceil(5 - S.overT);
-      $("oAuto").textContent = left > 0 ? `${left} 秒后自动重开（点预览/转发将暂停倒计时）` : "";
+      $("oAuto").textContent = left > 0 ? `${left} 秒后自动重开（点预览/转发将暂停）` : "";
       if (S.overT > 5) startRound();
     } else {
-      $("oAuto").textContent = S.pauseAutoRestart ? "已暂停自动重开，转发完可点下方「再来一次」" : "";
+      $("oAuto").textContent = "已暂停自动重开";
     }
   }
 
@@ -1121,9 +1040,7 @@ function update(dt) {
     if (pose.postureOk && pose.hasEye) {
       S.readyHold += dt;
       if (S.readyHold >= 0.8) beginCountdown();
-    } else {
-      S.readyHold = Math.max(0, S.readyHold - dt * 2);
-    }
+    } else S.readyHold = Math.max(0, S.readyHold - dt * 2);
   }
 
   if (S.mode === "countdown") {
@@ -1135,8 +1052,7 @@ function update(dt) {
   }
 
   for (let i = S.popups.length - 1; i >= 0; i--) {
-    const p = S.popups[i];
-    p.y -= dt * 12; p.life -= dt * 1.1;
+    const p = S.popups[i]; p.y -= dt * 12; p.life -= dt * 1.1;
     if (p.life <= 0) S.popups.splice(i, 1);
   }
 
@@ -1147,21 +1063,19 @@ function update(dt) {
     const speed = spacing / interval;
     for (const p of S.pipes) p.x -= speed * dt;
     const last = S.pipes[S.pipes.length - 1];
-    if (!last || last.x <= WU - spacing + 2) {
-      S.pipes.push(makePipe(last ? Math.max(WU + 4, last.x + spacing) : WU + 6));
-    }
+    if (!last || last.x <= WU - spacing + 2) S.pipes.push(makePipe(last ? Math.max(WU + 4, last.x + spacing) : WU + 6));
     while (S.pipes.length && S.pipes[0].x + S.pipes[0].w + 4 < 0) S.pipes.shift();
 
     const r = 2.45, capExtra = getPipeWidth() * 0.08;
     for (const p of S.pipes) {
       if (p.cherry && !p.cherry.taken) {
         const cx = p.x + p.cherry.dx, cy = p.cherry.y;
-        if ((player.x - cx) ** 2 + (player.y - cy) ** 2 < (r + 2.4) ** 2) {
+        if ((bee.x - cx) ** 2 + (bee.y - cy) ** 2 < (r + 2.4) ** 2) {
           p.cherry.taken = true; S.score += 3; sfx.cherry();
           addPopup("+3", cx, cy - 2, "#ffeb3b", 6.2);
         }
       }
-      if (!p.passed && p.x + p.w < player.x - r) {
+      if (!p.passed && p.x + p.w < bee.x - r) {
         p.passed = true; S.pipesPassed++; S.score++;
         if (S.pipesPassed % 10 === 0) {
           S.level++; S.score += 10; S.ghostT = 1.6; sfx.levelUp();
@@ -1169,22 +1083,19 @@ function update(dt) {
         } else sfx.score();
       }
       if (S.ghostT > 0) continue;
-      if (p.x - capExtra > player.x + r + 1 || p.x + p.w + capExtra < player.x - r - 1) continue;
+      if (p.x - capExtra > bee.x + r + 1 || p.x + p.w + capExtra < bee.x - r - 1) continue;
       if (
-        circleRect(player.x, player.y, r, p.x - capExtra, -20, p.w + capExtra * 2, p.gapTop + 20) ||
-        circleRect(player.x, player.y, r, p.x - capExtra, p.gapBot, p.w + capExtra * 2, 120 - p.gapBot)
-      ) {
-        gameOver(); return;
-      }
+        circleRect(bee.x, bee.y, r, p.x - capExtra, -20, p.w + capExtra * 2, p.gapTop + 20) ||
+        circleRect(bee.x, bee.y, r, p.x - capExtra, p.gapBot, p.w + capExtra * 2, 120 - p.gapBot)
+      ) { gameOver(); return; }
     }
   }
 }
 
-// ---------------- 渲染 ----------------
 function outlinedText(txt, x, y, size, fill = "#fff") {
-  ctx.font = `900 ${size}px "Arial Black", "PingFang SC", sans-serif`;
+  ctx.font = `900 ${size}px -apple-system, "PingFang SC", "Arial Black", sans-serif`;
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-  ctx.lineWidth = Math.max(3, size * .16); ctx.strokeStyle = "#1d1208"; ctx.strokeText(txt, x, y);
+  ctx.lineWidth = Math.max(3, size * .16); ctx.strokeStyle = "rgba(18,26,20,.82)"; ctx.strokeText(txt, x, y);
   ctx.fillStyle = fill; ctx.fillText(txt, x, y);
 }
 
@@ -1192,7 +1103,7 @@ let lastDt = 0;
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const hasVid = S.camOn && drawVideo();
-  if (hasVid) drawFaceMask(); // 面具绘制在视频层之上、管道之下，自动录进视频！
+  if (hasVid) drawFaceMask();
 
   ctx.setTransform(DPR * U, 0, 0, DPR * U, 0, 0);
   if (!hasVid) drawSkyBg(lastDt);
@@ -1200,9 +1111,7 @@ function render() {
   const theme = LEVEL_THEMES[S.level % LEVEL_THEMES.length];
   const pipeAlpha = S.ghostT > 0 ? 0.38 + 0.15 * Math.sin(S.t * 16) : 1;
   for (const p of S.pipes) drawPipe(p, theme, pipeAlpha);
-
-  if (S.skin === "bee") drawBee(player.x, player.y, player.angle, S.t, S.mode === "over");
-  else drawFlappyBird(player.x, player.y, player.angle, S.t, S.mode === "over");
+  if (S.mode !== "menu") drawBee(bee.x, bee.y, bee.angle, S.t, S.mode === "over");
 
   for (const pop of S.popups) {
     ctx.save(); ctx.globalAlpha = clamp(pop.life, 0, 1);
@@ -1213,38 +1122,33 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (S.mode !== "menu") {
     outlinedText(String(S.score), W / 2, Math.max(54, 9.5 * U), Math.max(34, 8 * U));
-    if (S.control === "cam") {
-      ctx.font = `700 ${Math.max(13, 2.3 * U)}px "PingFang SC", sans-serif`;
-      ctx.textAlign = "left"; ctx.textBaseline = "middle";
-      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.65)";
-      const label = `💪 ${push.count}  ${theme.name}`;
-      const topY = Math.max(34, 4.6 * U);
-      ctx.strokeText(label, 14, topY); ctx.fillStyle = "#fff"; ctx.fillText(label, 14, topY);
-    }
+    ctx.font = `700 ${Math.max(13, 2.3 * U)}px -apple-system, "PingFang SC", sans-serif`;
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.6)";
+    const label = `💪 ${push.count}  ${theme.name}`;
+    const topY = Math.max(30, 4.4 * U);
+    ctx.strokeText(label, 14, topY); ctx.fillStyle = "#fff"; ctx.fillText(label, 14, topY);
   }
 
   if (S.mode === "ready") {
     const ok = pose.postureOk && pose.hasEye;
-    const msg = ok ? "姿势正确！保持一下马上开始…" : (pose.reason || "请把手机立在地上，双手撑地进入俯卧撑姿势");
-    outlinedText(ok ? "✅ 俯卧撑就绪" : "💪 请双手撑地准备", W / 2, H * .43, Math.max(24, 5 * U), ok ? "#7dff6b" : "#ffd54f");
-    outlinedText(msg, W / 2, H * .52, Math.max(14, 2.5 * U), "#fff");
+    const msg = ok ? "姿势正确，保持一下马上开始…" : (pose.reason || "请将手机立在地上，双手撑地准备");
+    outlinedText(ok ? "✅ 姿势就绪" : "💪 请双手撑地", W / 2, H * .43, Math.max(24, 5 * U), ok ? "#7dff6b" : "#ffd54f");
+    outlinedText(msg, W / 2, H * .52, Math.max(14, 2.4 * U), "#fff");
     if (S.readyHold > 0) {
-      const bw = Math.min(220, W * .55), bh = 10, bx = (W - bw) / 2, by = H * .58;
-      ctx.fillStyle = "rgba(0,0,0,.45)";
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
-      ctx.fillStyle = "#7dff6b";
-      ctx.beginPath(); ctx.roundRect(bx, by, bw * clamp(S.readyHold / 0.8, 0, 1), bh, 5); ctx.fill();
+      const bw = Math.min(220, W * .55), bh = 8, bx = (W - bw) / 2, by = H * .58;
+      ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 4); ctx.fill();
+      ctx.fillStyle = "#22e58b"; ctx.beginPath(); ctx.roundRect(bx, by, bw * clamp(S.readyHold / 0.8, 0, 1), bh, 4); ctx.fill();
     }
   }
 
   if (S.mode === "countdown") {
-    const n = Math.ceil(S.countdown);
-    const k = S.countdown - Math.floor(S.countdown);
+    const n = Math.ceil(S.countdown), k = S.countdown - Math.floor(S.countdown);
     outlinedText(n > 0 ? String(n) : "GO!", W / 2, H * .48, (14 + k * 7) * U, "#ffd54f");
   }
 
-  if (S.mode === "play" && S.control === "cam" && S.strict && pose.badDuration > 0.35) {
-    outlinedText("⚠️ " + (pose.reason || "请双手撑地做标准俯卧撑"), W / 2, H - Math.max(46, 8 * U), Math.max(14, 2.6 * U), "#ffd54f");
+  if (S.mode === "play" && S.strict && pose.badDuration > 0.35) {
+    outlinedText("⚠️ " + (pose.reason || "请双手撑地做标准俯卧撑"), W / 2, H - Math.max(46, 8 * U), Math.max(14, 2.5 * U), "#ffd54f");
   }
 }
 
@@ -1256,35 +1160,17 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
-// ---------------- 输入与菜单绑定 ----------------
-addEventListener("pointermove", e => { S.pointerY = e.clientY / U; });
-addEventListener("pointerdown", e => {
-  S.pointerY = e.clientY / U; ensureAudio();
-  if (S.mode === "over" && e.target === cv) startRound();
-});
-addEventListener("keydown", e => {
-  if (e.code === "Space" || e.code === "Enter") {
-    e.preventDefault();
-    if (S.mode === "over") startRound();
-    else if (S.mode === "menu") start("touch");
-  } else if (e.code === "Escape") toMenu();
-  else if (e.code === "ArrowUp" || e.code === "KeyW") S.pointerY = clamp(S.pointerY - 6, 0, 100);
-  else if (e.code === "ArrowDown" || e.code === "KeyS") S.pointerY = clamp(S.pointerY + 6, 0, 100);
-});
-
-$("btnCam").onclick = () => start("cam");
-$("btnTouch").onclick = () => start("touch");
+// ---------------- 交互绑定 ----------------
+$("btnStart").onclick = () => startGame();
 $("btnAgain").onclick = () => startRound();
 $("btnMenu").onclick = () => toMenu();
 $("hudBtn").onclick = () => toMenu();
 $("btnHudRec").onclick = () => { rec.recording ? stopRecording() : startRecording(false); };
 $("btnHudMask").onclick = () => {
-  const idx = (MASK_ORDER.indexOf(S.mask) + 1) % MASK_ORDER.length;
-  S.mask = MASK_ORDER[idx];
-  localStorage.setItem("fpu_mask", S.mask);
-  syncMask();
+  S.mask = MASK_ORDER[(MASK_ORDER.indexOf(S.mask) + 1) % MASK_ORDER.length];
+  localStorage.setItem("fpu_mask", S.mask); syncMask();
   const names = { none: "关闭面具", cat: "🐱 萌猫面具", panda: "🐼 熊猫面具", cyber: "🤖 赛博面罩", shades: "🕶️ 墨镜胡子", mosaic: "🎭 像素马赛克" };
-  toast(names[S.mask], 1400);
+  toast(names[S.mask], 1300);
 };
 $("btnShare").onclick = () => shareRecordedVideo();
 $("btnSave").onclick = () => saveRecordedVideo();
@@ -1295,12 +1181,7 @@ $("btnPrev").onclick = () => {
   if (!v.classList.contains("hidden")) v.play().catch(() => {});
 };
 
-const skinBtns = [...$("skinSeg").querySelectorAll("span")];
-const syncSkin = () => skinBtns.forEach(b => b.classList.toggle("on", b.dataset.v === S.skin));
-syncSkin();
-skinBtns.forEach(b => b.onclick = () => { S.skin = b.dataset.v; localStorage.setItem("fpu_skin", S.skin); syncSkin(); });
-
-const maskBtns = [...$("maskGrid").querySelectorAll("span")];
+const maskBtns = [...$("maskGrid").querySelectorAll(".mask-pill")];
 const syncMask = () => maskBtns.forEach(b => b.classList.toggle("on", b.dataset.v === S.mask));
 syncMask();
 maskBtns.forEach(b => b.onclick = () => { S.mask = b.dataset.v; localStorage.setItem("fpu_mask", S.mask); syncMask(); });
