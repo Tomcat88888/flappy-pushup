@@ -1,0 +1,21 @@
+# Large MediaPipe WASM & model binaries (>5MB) — download via ./scripts/download_models.sh
+vendor/mediapipe/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Logs, caches & build archives
+*.log
+*.zip
+*.mp4
+*.webm
+.wrangler/
+node_modules/
