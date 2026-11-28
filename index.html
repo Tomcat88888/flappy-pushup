@@ -327,9 +327,9 @@ async function initTiltSensor() {
 const pose = {
   hasEye: false, eyeY: 50, shY: 60,
   faceOk: false, fx: 0, fy: 0, fw: 0, fAng: 0,
-  postureOk: false, reason: "请将手机立在地上，双手撑地进入俯卧撑姿势",
+  postureOk: false, reason: "请将手机立在地上，退后约1米双手撑地",
   badDuration: 0, lastSeen: -99,
-  baseShY: null, baseArmDrop: null, baseElRatio: null, squatFlag: false,
+  baseShY: null, baseWrY: null, baseArmDrop: null, baseElRatio: null, squatFlag: false,
 };
 
 const push = { count: 0, state: "up", top: null, bottom: null };
@@ -494,7 +494,7 @@ function drawVideo() {
 function drawFaceMask() {
   if (S.mask === "none" || !pose.faceOk || !S.camOn) return;
   const { fx, fy, fw, fAng } = pose;
-  const r = Math.max(26, fw * 0.68);
+  const r = Math.max(24, fw * 0.56);
 
   if (S.mask === "mosaic") {
     const vw = video.videoWidth, vh = video.videoHeight;
@@ -810,51 +810,76 @@ function evaluatePushupPosture(lm, vh, s, dy) {
     return { ok: false, reason: `手机太斜（${Math.round(Math.abs(tilt.beta))}°），请立在地上（60°~90°）` };
   }
   const lSh = lm[11], rSh = lm[12], lEl = lm[13], rEl = lm[14], lWr = lm[15], rWr = lm[16], lHip = lm[23], rHip = lm[24];
-  const vis = (p, th = 0.48) => p && (p.visibility ?? 1) > th;
+  const vis = (p, th = 0.50) => p && (p.visibility ?? 1) > th;
 
-  if (!vis(lSh, 0.5) || !vis(rSh, 0.5)) return { ok: false, reason: "请退后一点，让双肩和双臂完整入镜" };
+  // 1) 距离校验：拒绝近距离坐椅子/贴脸（肩宽不能超过屏宽 66%，脸宽不能超过屏宽 36%）
+  if (!vis(lSh, 0.55) || !vis(rSh, 0.55)) return { ok: false, reason: "请退后约 1 米，让双肩和双臂完整入镜" };
   const shSpan = Math.abs(lSh.x - rSh.x);
-  if (shSpan < 0.14) return { ok: false, reason: "请正对手机进入俯卧撑姿势" };
-  if (Math.abs(lSh.y - rSh.y) > 0.15) return { ok: false, reason: "请保持双肩水平，双手撑在地上" };
-
-  if ((vis(lWr, 0.45) && lWr.y < lSh.y + 0.05) || (vis(rWr, 0.45) && rWr.y < rSh.y + 0.05)) {
-    return { ok: false, reason: "检测到手部抬起，请将手机立地上并双手撑地" };
+  if (shSpan < 0.16) return { ok: false, reason: "距离太远或未正对镜头，请正对手机俯卧撑" };
+  if (shSpan > 0.66 || (pose.faceOk && pose.fw > W * 0.36)) {
+    return { ok: false, reason: "距离太近！请把手机立地上并退后约 1 米再撑地" };
   }
+  if (Math.abs(lSh.y - rSh.y) > 0.14) return { ok: false, reason: "请保持双肩水平，双手撑在地上" };
 
+  // 2) 拒绝站立/坐姿/蹲起直立躯干（退后 1 米后直立躯干的髋部远低于双肩）
   const shY = (lSh.y + rSh.y) / 2;
   if (vis(lHip, 0.45) && vis(rHip, 0.45)) {
     const hipY = (lHip.y + rHip.y) / 2;
-    if (hipY - shY > shSpan * 1.12) return { ok: false, reason: "检测到身体直立/蹲起，请趴下进入俯卧撑姿势" };
+    if (hipY - shY > shSpan * 0.88) {
+      return { ok: false, reason: "检测到身体直立/坐姿/蹲起，请趴下双手撑地" };
+    }
   }
 
-  if (!vis(lEl, 0.5) || !vis(rEl, 0.5)) return { ok: false, reason: "未看到双臂撑地，请将手机立正并退后一点" };
+  // 3) 必须同时看到双肘 + 双手腕撑在地面下方（彻底拦截坐椅子手放腿上/拿手机）
+  if (!vis(lEl, 0.52) || !vis(rEl, 0.52)) {
+    return { ok: false, reason: "未检测到双臂撑地，请退后让双臂入镜" };
+  }
+  if (!vis(lWr, 0.48) || !vis(rWr, 0.48)) {
+    return { ok: false, reason: "请退后一点，让撑在地上的双手完整入镜" };
+  }
+  if (lWr.y < lSh.y + 0.10 || rWr.y < rSh.y + 0.10) {
+    return { ok: false, reason: "检测到手部抬起，请双手撑在地上" };
+  }
 
-  const elY = (lEl.y + rEl.y) / 2, elSpan = Math.abs(lEl.x - rEl.x);
-  const shWorldY = (dy + shY * vh * s) / U, elWorldY = (dy + elY * vh * s) / U;
-  const armDrop = elWorldY - shWorldY, elRatio = elSpan / Math.max(shSpan, 0.05);
+  const elY = (lEl.y + rEl.y) / 2, wrY = (lWr.y + rWr.y) / 2;
+  const elSpan = Math.abs(lEl.x - rEl.x), wrSpan = Math.abs(lWr.x - rWr.x);
+  const shWorldY = (dy + shY * vh * s) / U;
+  const elWorldY = (dy + elY * vh * s) / U;
+  const wrWorldY = (dy + wrY * vh * s) / U;
+  const armDrop = wrWorldY - shWorldY;
+  const elRatio = elSpan / Math.max(shSpan, 0.05);
 
-  const elbowsBelow = (lEl.y > lSh.y + 0.05) && (rEl.y > rSh.y + 0.05);
-  const deepFlare = (shWorldY > 52) && (elRatio > 1.06) && (elY > shY - 0.08);
-  if (!elbowsBelow && !deepFlare) return { ok: false, reason: "请双手撑地，保持标准俯卧撑姿势" };
-  if (elRatio < 0.78) return { ok: false, reason: "请将双手分开撑在地上（略宽于肩）" };
+  // 双手必须撑在画面中下部且略宽于肩，不能并拢放胸前/腿上
+  if (wrWorldY < 56 || wrSpan < shSpan * 0.80) {
+    return { ok: false, reason: "请将双手分开撑在地面上（略宽于肩）" };
+  }
+  if (wrY < elY - 0.02) {
+    return { ok: false, reason: "请保持双手撑地（手腕需在手肘下方）" };
+  }
 
+  // 4) 动态「双手锚定地面」防蹲起校验：
+  //    真俯卧撑时双手死死撑在地上（wrWorldY 几乎不动），双肩向下靠近手腕；
+  //    坐姿晃动或蹲起时，手腕会跟着身体同步上下移动！
   if (S.mode === "ready" || S.mode === "countdown") {
     if (pose.baseShY === null || shWorldY < pose.baseShY) {
-      pose.baseShY = shWorldY; pose.baseArmDrop = armDrop; pose.baseElRatio = elRatio;
+      pose.baseShY = shWorldY; pose.baseWrY = wrWorldY;
+      pose.baseArmDrop = armDrop; pose.baseElRatio = elRatio;
     }
     pose.squatFlag = false;
   } else if (S.mode === "play" && pose.baseShY !== null) {
     if (shWorldY < pose.baseShY + 3) {
       pose.baseShY = pose.baseShY * 0.8 + shWorldY * 0.2;
+      pose.baseWrY = pose.baseWrY * 0.8 + wrWorldY * 0.2;
       pose.baseArmDrop = pose.baseArmDrop * 0.8 + armDrop * 0.2;
       pose.baseElRatio = pose.baseElRatio * 0.8 + elRatio * 0.2;
       pose.squatFlag = false;
-    } else if (shWorldY > pose.baseShY + 12) {
+    } else if (shWorldY > pose.baseShY + 9) {
+      const wrShift = Math.abs(wrWorldY - pose.baseWrY);
       const dropShrink = pose.baseArmDrop - armDrop;
       const flareGain = elRatio - pose.baseElRatio;
-      if (dropShrink < 2.2 && flareGain < 0.08) {
+      if (wrShift > 6.5 || (dropShrink < 3.0 && flareGain < 0.08)) {
         pose.squatFlag = true;
-        return { ok: false, reason: "检测到蹲起动作，请屈肘做标准俯卧撑" };
+        return { ok: false, reason: "检测到非撑地动作（手部移动/蹲起），请双手固定撑地" };
       }
       pose.squatFlag = false;
     }
@@ -873,7 +898,7 @@ function detectPose() {
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!lm || !vw || !vh) {
     pose.hasEye = false; pose.faceOk = false; pose.postureOk = false;
-    pose.reason = "未检测到人体，请将手机立在地上并对准自己";
+    pose.reason = "未检测到人体，请将手机立在地上并退后约 1 米";
     return;
   }
 
@@ -887,20 +912,28 @@ function detectPose() {
   if (eyeNormY !== null) { pose.eyeY = (dy + eyeNormY * vh * s) / U; pose.hasEye = true; pose.lastSeen = S.t; }
   else pose.hasEye = false;
 
+  // 修复镜像坐标下的面部角度（pRE 在右、pLE 在左，用 pRE - pLE 保证正向 0° 不倒立不乱转）+ 高紧度跟随
   if (vis(lEye) && vis(rEye)) {
     const pLE = lmToScreen(lEye, vw, vh, s, dx, dy), pRE = lmToScreen(rEye, vw, vh, s, dx, dy);
-    const pN = vis(nose) ? lmToScreen(nose, vw, vh, s, dx, dy) : { x: (pLE.x + pRE.x) / 2, y: (pLE.y + pRE.y) / 2 + 12 };
-    const cx = (pLE.x + pRE.x) * 0.3 + pN.x * 0.4, cy = (pLE.y + pRE.y) * 0.42 + pN.y * 0.58;
-    let fw = Math.hypot(pLE.x - pRE.x, pLE.y - pRE.y) * 2.55;
-    if (vis(lEar, 0.4) && vis(rEar, 0.4)) {
+    const eyeMidX = (pLE.x + pRE.x) / 2, eyeMidY = (pLE.y + pRE.y) / 2;
+    const pN = vis(nose) ? lmToScreen(nose, vw, vh, s, dx, dy) : { x: eyeMidX, y: eyeMidY + 12 };
+    const cx = eyeMidX * 0.5 + pN.x * 0.5;
+    const cy = eyeMidY * 0.52 + pN.y * 0.48;
+    let fw = Math.hypot(pRE.x - pLE.x, pRE.y - pLE.y) * 2.25;
+    if (vis(lEar, 0.45) && vis(rEar, 0.45)) {
       const pLA = lmToScreen(lEar, vw, vh, s, dx, dy), pRA = lmToScreen(rEar, vw, vh, s, dx, dy);
-      fw = Math.max(fw * 0.85, Math.hypot(pLA.x - pRA.x, pLA.y - pRA.y) * 1.15);
+      fw = Math.max(fw * 0.9, Math.hypot(pRA.x - pLA.x, pRA.y - pLA.y) * 1.08);
     }
-    const ang = Math.atan2(pLE.y - pRE.y, pLE.x - pRE.x);
+    // 确保左到右向量始终朝右，彻底避免 ±180° 翻转旋转
+    const dxEye = pRE.x - pLE.x, dyEye = pRE.y - pLE.y;
+    const rawAng = dxEye >= 0 ? Math.atan2(dyEye, dxEye) : Math.atan2(-dyEye, -dxEye);
+    const ang = clamp(rawAng, -0.45, 0.45);
     if (!pose.faceOk) { pose.fx = cx; pose.fy = cy; pose.fw = fw; pose.fAng = ang; }
     else {
-      pose.fx += (cx - pose.fx) * 0.45; pose.fy += (cy - pose.fy) * 0.45;
-      pose.fw += (fw - pose.fw) * 0.35; pose.fAng += (ang - pose.fAng) * 0.35;
+      pose.fx += (cx - pose.fx) * 0.85;
+      pose.fy += (cy - pose.fy) * 0.85;
+      pose.fw += (fw - pose.fw) * 0.65;
+      pose.fAng += (ang - pose.fAng) * 0.6;
     }
     pose.faceOk = true;
   } else pose.faceOk = false;
@@ -970,7 +1003,7 @@ function startRound() {
   S.pipes = []; S.popups = []; S.score = 0; S.pipesPassed = 0; S.level = 0; S.ghostT = 0; S.overT = 0;
   S.readyHold = 0; S.pauseAutoRestart = false;
   push.count = 0; push.state = "up"; push.top = null; push.bottom = null;
-  pose.badDuration = 0; pose.baseShY = null; pose.baseArmDrop = null; pose.baseElRatio = null; pose.squatFlag = false;
+  pose.badDuration = 0; pose.baseShY = null; pose.baseWrY = null; pose.baseArmDrop = null; pose.baseElRatio = null; pose.squatFlag = false;
   $("over").classList.add("hidden");
   $("recBox").classList.add("hidden");
   $("recPreview").classList.add("hidden");
@@ -1024,15 +1057,17 @@ function update(dt) {
     const vy = (bee.y - prev) / Math.max(dt, 1e-3);
     bee.angle += (clamp(vy * .01, -.5, .5) - bee.angle) * (1 - Math.exp(-dt * 10));
   } else {
+    S.overT += dt;
     bee.angle = Math.min(bee.angle + dt * 4.5, 1.45);
     bee.y = Math.min(bee.y + dt * 65 * Math.min(1, S.overT * 2.2), 104);
-    if (!S.pauseAutoRestart) S.overT += dt;
-    if (!S.pauseAutoRestart) {
-      const left = Math.ceil(5 - S.overT);
-      $("oAuto").textContent = left > 0 ? `${left} 秒后自动重开（点预览/转发将暂停）` : "";
-      if (S.overT > 5) startRound();
+    // 开启录像或已有本局视频时，停留在结算页方便从容回看/保存/转发，不自动跳回开局！
+    const keepForVideo = S.autoRec || !!rec.blob || rec.recording;
+    if (keepForVideo || S.pauseAutoRestart) {
+      $("oAuto").textContent = "可先预览、保存或转发视频，完成后点「再来一次」";
     } else {
-      $("oAuto").textContent = "已暂停自动重开";
+      const left = Math.ceil(10 - S.overT);
+      $("oAuto").textContent = left > 0 ? `${left} 秒后自动重开…` : "";
+      if (S.overT > 10) startRound();
     }
   }
 
@@ -1121,12 +1156,12 @@ function render() {
 
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (S.mode !== "menu") {
-    outlinedText(String(S.score), W / 2, Math.max(54, 9.5 * U), Math.max(34, 8 * U));
-    ctx.font = `700 ${Math.max(13, 2.3 * U)}px -apple-system, "PingFang SC", sans-serif`;
+    outlinedText(String(S.score), W / 2, Math.max(76, 12.5 * U), Math.max(36, 8 * U));
+    ctx.font = `700 ${Math.max(13, 2.2 * U)}px -apple-system, "PingFang SC", sans-serif`;
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
     ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.6)";
     const label = `💪 ${push.count}  ${theme.name}`;
-    const topY = Math.max(30, 4.4 * U);
+    const topY = Math.max(28, 4 * U);
     ctx.strokeText(label, 14, topY); ctx.fillStyle = "#fff"; ctx.fillText(label, 14, topY);
   }
 
