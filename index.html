@@ -830,31 +830,36 @@ function evaluatePushupPosture(lm, vh, s, dy) {
     }
   }
 
-  // 3) 必须同时看到双肘 + 双手腕撑在地面下方（彻底拦截坐椅子手放腿上/拿手机）
-  if (!vis(lEl, 0.52) || !vis(rEl, 0.52)) {
+  // 3) 准备阶段严格要求双肘 + 双手腕同时入镜撑地；
+  //    进入 play 后若做深俯卧撑压到底部（shWorldY > 52）手腕贴近画面底边被裁切时，只要双肘外展支撑也放行，避免误冻蜜蜂
+  if (!vis(lEl, 0.45) || !vis(rEl, 0.45)) {
     return { ok: false, reason: "未检测到双臂撑地，请退后让双臂入镜" };
   }
-  if (!vis(lWr, 0.48) || !vis(rWr, 0.48)) {
+  const shWorldY = (dy + shY * vh * s) / U;
+  const elY = (lEl.y + rEl.y) / 2, elSpan = Math.abs(lEl.x - rEl.x);
+  const elRatio = elSpan / Math.max(shSpan, 0.05);
+  const wristsVis = vis(lWr, 0.42) && vis(rWr, 0.42);
+  const deepPushupBottom = (S.mode === "play") && (shWorldY > 50) && (elRatio > 1.02) && (elY > shY - 0.10);
+
+  if (!wristsVis) {
+    if (deepPushupBottom) return { ok: true, reason: "" };
     return { ok: false, reason: "请退后一点，让撑在地上的双手完整入镜" };
   }
-  if (lWr.y < lSh.y + 0.10 || rWr.y < rSh.y + 0.10) {
+  if (lWr.y < lSh.y + 0.08 || rWr.y < rSh.y + 0.08) {
     return { ok: false, reason: "检测到手部抬起，请双手撑在地上" };
   }
 
-  const elY = (lEl.y + rEl.y) / 2, wrY = (lWr.y + rWr.y) / 2;
-  const elSpan = Math.abs(lEl.x - rEl.x), wrSpan = Math.abs(lWr.x - rWr.x);
-  const shWorldY = (dy + shY * vh * s) / U;
-  const elWorldY = (dy + elY * vh * s) / U;
+  const wrY = (lWr.y + rWr.y) / 2, wrSpan = Math.abs(lWr.x - rWr.x);
   const wrWorldY = (dy + wrY * vh * s) / U;
   const armDrop = wrWorldY - shWorldY;
-  const elRatio = elSpan / Math.max(shSpan, 0.05);
 
-  // 双手必须撑在画面中下部且略宽于肩，不能并拢放胸前/腿上
-  if (wrWorldY < 56 || wrSpan < shSpan * 0.80) {
-    return { ok: false, reason: "请将双手分开撑在地面上（略宽于肩）" };
-  }
-  if (wrY < elY - 0.02) {
-    return { ok: false, reason: "请保持双手撑地（手腕需在手肘下方）" };
+  if (!deepPushupBottom) {
+    if (wrWorldY < 56 || wrSpan < shSpan * 0.78) {
+      return { ok: false, reason: "请将双手分开撑在地面上（略宽于肩）" };
+    }
+    if (wrY < elY - 0.03) {
+      return { ok: false, reason: "请保持双手撑地（手腕需在手肘下方）" };
+    }
   }
 
   // 4) 动态「双手锚定地面」防蹲起校验：
@@ -1044,16 +1049,25 @@ function update(dt) {
 
   if (S.mode === "menu") {
     bee.ty = 50 + Math.sin(S.t * 2) * 8;
-  } else if (pose.postureOk && pose.hasEye) {
-    pose.badDuration = 0;
-    bee.ty = clamp(pose.eyeY, 6, 94);
+  } else if (pose.hasEye) {
+    if (pose.postureOk) {
+      pose.badDuration = 0;
+      bee.ty = clamp(pose.eyeY, 6, 94);
+    } else {
+      pose.badDuration += dt;
+      // 准备/倒计时阶段或短暂单帧抖动 (<0.5s) 时，小蜜蜂依然紧跟眼睛水平线；
+      // 只有游戏中持续违规 (>0.5s) 或明确检测到蹲起作弊时才冻结小蜜蜂
+      if (S.mode !== "play" || (!S.strict) || (!pose.squatFlag && pose.badDuration < 0.5)) {
+        bee.ty = clamp(pose.eyeY, 6, 94);
+      }
+    }
   } else {
     pose.badDuration += dt;
   }
 
   if (S.mode !== "over") {
     const prev = bee.y;
-    bee.y += (bee.ty - bee.y) * (1 - Math.exp(-dt * 22));
+    bee.y += (bee.ty - bee.y) * (1 - Math.exp(-dt * 28));
     const vy = (bee.y - prev) / Math.max(dt, 1e-3);
     bee.angle += (clamp(vy * .01, -.5, .5) - bee.angle) * (1 - Math.exp(-dt * 10));
   } else {
